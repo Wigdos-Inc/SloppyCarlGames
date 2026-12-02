@@ -15,8 +15,8 @@ window.load = Load;
 // Custom JSON lives for the tab session only; engine definitions are never copied.
 
 const sessionKey = "SIMULATOR_SESSION";
-const session = ENGINE.Meta.ReadFromSession(sessionKey) ?? { lastId: null, lastMode: null, custom: [] };
-const saveSession = () => ENGINE.Meta.PushToSession(sessionKey, session);
+const session = ENGINE.Meta.Session.Read(sessionKey) ?? { lastId: null, lastMode: null, custom: [] };
+const saveSession = () => ENGINE.Meta.Session.Write(sessionKey, session);
 
 // ── Registries ────────────────────────────────────────────────────────────────
 // Engine definitions come from ENGINE.Blueprints and load by the ids the engine
@@ -35,7 +35,20 @@ const toObjectPayload = (key, template, objectType) => ({
     parts: template.parts.map((part) => part.texture === null ? { ...part, texture: structuredClone(template.shared.texture) } : part),
 });
 
-const entityEntries = (collection) => Object.entries(collection).map(([key, def]) => templateEntry(key, def.type, { id: key, ...def }));
+// Entity template image paths are relative to builder/templates/, but Load JSON sends them as a
+// game payload, which resolves paths against this page. Rewrite them to absolute URLs on a copy.
+const TEMPLATE_ASSET_BASE = new URL("../../engine/v1/builder/templates/", import.meta.url);
+function resolveTemplateImages(def) {
+    const copy = structuredClone(def);
+    const rewrite = (decal) => {
+        if (decal.decalType === "image") decal.imagePath = new URL(decal.imagePath, TEMPLATE_ASSET_BASE).href;
+        if (decal.sources !== null) Object.values(decal.sources).forEach(rewrite);
+    };
+    copy.model.parts.forEach((part) => part.texture.custom.forEach(rewrite));
+    return copy;
+}
+
+const entityEntries = (collection) => Object.entries(collection).map(([key, def]) => templateEntry(key, def.type, { id: key, ...resolveTemplateImages(def) }));
 const objectEntries = (collection, objectType) => Object.entries(collection).map(([key, def]) => templateEntry(key, objectType, toObjectPayload(key, def, objectType)));
 
 const engineRegistries = {
@@ -446,7 +459,7 @@ buildOverlay();
 setError("");
 
 document.addEventListener("pointerlockchange", () => {
-    if (ENGINE.Input.IsPointerLocked() && !somethingLoaded) ENGINE.Input.ReleasePointerLock();
+    if (ENGINE.Input.Pointer.IsLocked() && !somethingLoaded) ENGINE.Input.Pointer.ReleaseLock();
 });
 
 // ── Engine event listeners ────────────────────────────────────────────────────

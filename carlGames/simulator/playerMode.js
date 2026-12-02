@@ -11,7 +11,7 @@
 // EVERY canonical entry, "optional" fields appear in some. This ties validation to
 // the real data — if the engine adds a field to every character, it flows through
 // automatically. On top of the derived shape we hard-reject the entity-schema
-// fields that cause silent drift (part-level `color`, `texture.generated.color`,
+// fields that cause silent drift (part-level `color`, `texture.base.color`,
 // entity-only top-level keys).
 
 const SIM_PLAYER_PREFIX = "__player__";
@@ -59,7 +59,7 @@ function getReference() {
         collisionOverride: commonKeys(defs.map((d) => d.collisionOverride)),
         name: commonKeys(defs.map((d) => d.name)),
         part: commonKeys(allParts),
-        generated: commonKeys(allParts.map((p) => p.texture.generated)),
+        base: commonKeys(allParts.map((p) => p.texture.base)),
         sample,
     };
     return reference;
@@ -172,9 +172,9 @@ function validatePart(part, i, ref, errors) {
     }
 
     // Entity-ism: a part-level `color`. In an entity payload normalize hoists this
-    // into texture.generated.primary; player data bypasses that, so it silently
+    // into texture.base.primary; player data bypasses that, so it silently
     // becomes dead data — this is the exact "Carl shape discrepancy" guard.
-    if ("color" in part) errors.push(`${at}: part-level "color" is an entity-ism — put base color in texture.generated.primary/.secondary.`);
+    if ("color" in part) errors.push(`${at}: part-level "color" is an entity-ism — put base color in texture.base.primary/.secondary.`);
 
     for (const key of ref.part) {
         if (!(key in part)) errors.push(`${at}: missing "${key}".`);
@@ -195,14 +195,13 @@ function validateTexture(texture, at, ref, errors) {
         return;
     }
 
-    if (isObject(texture.generated)) {
+    if (isObject(texture.base)) {
         // `color` inside generated aliases to `secondary` in the engine schema —
         // reject it so authored data uses explicit primary/secondary.
-        if ("color" in texture.generated) errors.push(`${at}.texture.generated: "color" is an entity-ism — use "primary" and "secondary".`);
-        for (const key of ref.generated) {
-            if (!(key in texture.generated)) errors.push(`${at}.texture.generated: missing "${key}".`);
-        }
-    } else errors.push(`${at}.texture.generated: must be an object.`);
+        if ("color" in texture.base) errors.push(`${at}.texture.base: "color" is an entity-ism — use "primary" and "secondary".`);
+        for (const key of ref.base) if (!(key in texture.base)) errors.push(`${at}.texture.base: missing "${key}".`);
+    } 
+    else errors.push(`${at}.texture.base: must be an object.`);
 
     if (!Array.isArray(texture.custom)) {
         errors.push(`${at}.texture.custom: must be an array.`);
