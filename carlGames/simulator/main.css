@@ -73,7 +73,8 @@ label.sim-label {
 }
 
 select,
-textarea {
+textarea,
+input[type="text"] {
     background: #111318;
     color: #e8eaf0;
     font-family: monospace;
@@ -92,8 +93,14 @@ select {
 }
 
 select:focus,
-textarea:focus {
+textarea:focus,
+input[type="text"]:focus {
     border-color: #5b8dee;
+}
+
+.sim-btn-row input[type="text"] {
+    flex: 1;
+    min-width: 0;
 }
 
 textarea {

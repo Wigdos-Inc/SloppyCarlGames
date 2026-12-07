@@ -1,5 +1,6 @@
 import { StartEngine } from "../../engine/v1/Bootup.js";
 import { validatePlayerEntry, synthesizePlayerEntity, toCharactersJsonEntry, PLAYER_TYPE } from "./playerMode.js";
+import { fromEngineEntry } from "./loader.js";
 
 // ── Boot ────────────────────────────────────────────────────────────────────
 
@@ -18,6 +19,13 @@ const sessionKey = "SIMULATOR_SESSION";
 const session = ENGINE.Meta.Session.Read(sessionKey) ?? { lastId: null, lastMode: null, custom: [] };
 const saveSession = () => ENGINE.Meta.Session.Write(sessionKey, session);
 
+// ── Imports ──────────────────────────────────────────────────────────────────
+// Imported files persist across sessions until Clear Cache.
+
+const importKey = "sim_imports";
+let imports = JSON.parse(localStorage.getItem(importKey) ?? "[]");
+const saveImports = () => localStorage.setItem(importKey, JSON.stringify(imports));
+
 // ── Registries ────────────────────────────────────────────────────────────────
 // Engine definitions come from ENGINE.Blueprints and load by the ids the engine
 // simulator caches them under (template.<key>, player.<key>).
@@ -26,58 +34,41 @@ const MODES = ["entity", "player", "obstacle", "terrain"];
 const modeForType = (type) => type === PLAYER_TYPE ? "player" : type === "obstacle" ? "obstacle" : type === "terrain" ? "terrain" : "entity";
 
 const { PlayerCharacters, Characters, Enemies, Projectiles, Obstacles, Terrain } = ENGINE.Blueprints;
-const templateEntry = (key, objectType, definition) => ({ id: `template.${key}`, objectType, definition, engine: true });
-
-// Object templates nest root fields under `shared`; Edit shows them as a flat level-object payload.
-// Root shape is required but unused once parts exist; null part textures take the shared one.
-const toObjectPayload = (key, template, objectType) => ({
-    id: key, type: objectType, shape: "cube", position: { x: 0, y: 0, z: 0 }, ...template.shared,
-    parts: template.parts.map((part) => part.texture === null ? { ...part, texture: structuredClone(template.shared.texture) } : part),
+const engineEntries = (collection, mode, prefix) => Object.entries(collection).map(([key, def]) => {
+    const definition = fromEngineEntry(key, def, mode);
+    return { id: `${prefix}.${key}`, objectType: definition.type, definition, engine: true };
 });
 
-// Entity template image paths are relative to builder/templates/, but Load JSON sends them as a
-// game payload, which resolves paths against this page. Rewrite them to absolute URLs on a copy.
-const TEMPLATE_ASSET_BASE = new URL("../../engine/v1/builder/templates/", import.meta.url);
-function resolveTemplateImages(def) {
-    const copy = structuredClone(def);
-    const rewrite = (decal) => {
-        if (decal.decalType === "image") decal.imagePath = new URL(decal.imagePath, TEMPLATE_ASSET_BASE).href;
-        if (decal.sources !== null) Object.values(decal.sources).forEach(rewrite);
-    };
-    copy.model.parts.forEach((part) => part.texture.custom.forEach(rewrite));
-    return copy;
-}
-
-const entityEntries = (collection) => Object.entries(collection).map(([key, def]) => templateEntry(key, def.type, { id: key, ...resolveTemplateImages(def) }));
-const objectEntries = (collection, objectType) => Object.entries(collection).map(([key, def]) => templateEntry(key, objectType, toObjectPayload(key, def, objectType)));
-
 const engineRegistries = {
-    entity  : [Characters, Enemies, Projectiles].flatMap(entityEntries),
-    player  : Object.entries(PlayerCharacters).map(([key, def]) => (
-        { id: `player.${key}`, objectType: PLAYER_TYPE, definition: { id: key, type: PLAYER_TYPE, ...def }, engine: true }
-    )),
-    obstacle: objectEntries(Obstacles, "obstacle"),
-    terrain : objectEntries(Terrain, "terrain"),
+    entity  : [Characters, Enemies, Projectiles].flatMap((collection) => engineEntries(collection, "entity", "template")),
+    player  : engineEntries(PlayerCharacters, "player", "player"),
+    obstacle: engineEntries(Obstacles, "obstacle", "template"),
+    terrain : engineEntries(Terrain, "terrain", "template"),
 };
 
 const registries = {};
 function rebuildRegistries() {
-    for (const m of MODES) {
-        const custom = session.custom.filter(d => modeForType(d.type) === m).map(d => ({ id: d.id, objectType: d.type, definition: d, engine: false }));
-        registries[m] = [...engineRegistries[m], ...custom];
-    }
+    const listed = (defs, m, imported) => defs.filter(d => modeForType(d.type) === m).map(d => ({ id: d.id, objectType: d.type, definition: d, engine: false, imported }));
+    for (const m of MODES) registries[m] = [...engineRegistries[m], ...listed(imports, m, true), ...listed(session.custom, m, false)];
 }
 
-// Upsert a loaded custom definition into the session and refresh registries.
+// Upsert a loaded definition: an imported id updates the import, anything else goes to the session.
 function persistCustom(def) {
-    const i = session.custom.findIndex(d => d.id === def.id);
-    if (i !== -1) session.custom[i] = def; else session.custom.push(def);
-    saveSession();
+    const i = imports.findIndex(d => d.id === def.id);
+    if (i !== -1) {
+        imports[i] = def;
+        saveImports();
+    }
+    else {
+        const j = session.custom.findIndex(d => d.id === def.id);
+        if (j !== -1) session.custom[j] = def; else session.custom.push(def);
+        saveSession();
+    }
     rebuildRegistries();
 }
 
 rebuildRegistries();
-Cache(session.custom.filter(d => d.type !== PLAYER_TYPE).map(d => ({ objectType: d.type, definition: d })));
+Cache([...imports, ...session.custom].filter(d => d.type !== PLAYER_TYPE).map(d => ({ objectType: d.type, definition: d })));
 
 // Debug
 window.entity = registries.entity[0]?.definition;
@@ -97,6 +88,8 @@ let selectEl;
 let textareaEl;
 let errorEl;
 let copyBtnEl;
+let urlInputEl;
+let fileInputEl;
 let autoRestoreToggle;
 
 // ── Simulator state ───────────────────────────────────────────────────────────
@@ -126,7 +119,7 @@ function refreshDropdown() {
     registry.forEach(entry => {
         const opt = document.createElement("option");
         opt.value = entry.id;
-        opt.textContent = entry.engine ? entry.id : `${entry.id} (custom)`;
+        opt.textContent = entry.engine ? entry.id : `${entry.id} (${entry.imported ? "imported" : "custom"})`;
         selectEl.appendChild(opt);
     });
 }
@@ -192,15 +185,69 @@ async function restoreSessionState() {
     hideOverlay();
 }
 
+const isObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+
 function validateEntry(v) {
     const errors = [];
-    if (typeof v !== "object" || v === null || Array.isArray(v)) {
+    if (!isObject(v)) {
         errors.push("Root must be a JSON object.");
         return errors;
     }
     if (typeof v.type !== "string") errors.push("type: must be a string.");
     if (typeof v.id !== "string" || v.id.trim() === "") errors.push("id: must be a non-empty string.");
     return errors;
+}
+
+function validateForMode(def) {
+    if (mode === "player") return validatePlayerEntry(def);
+    if (isObject(def) && def.type === PLAYER_TYPE) return [`This definition is tagged "${PLAYER_TYPE}". Switch to Player mode to load it.`];
+    return validateEntry(def);
+}
+
+// Read parsed JSON as one Simulator definition, or else as an engine-format map of key -> definition.
+function readDefinitions(parsed) {
+    if (!isObject(parsed)) return { defs: [], errors: ["Root must be a JSON object."] };
+
+    // Tag player drafts so they partition into Player mode and persist as players.
+    const single = mode === "player" ? { ...parsed, type: PLAYER_TYPE } : parsed;
+    const singleErrors = validateForMode(single);
+    if (singleErrors.length === 0) return { defs: [single], errors: [] };
+
+    const defs = [];
+    const engineErrors = [];
+    for (const [key, entry] of Object.entries(parsed)) {
+        // Translation reads into the entry, so malformed input throws instead of failing validation.
+        try {
+            const def = fromEngineEntry(key, entry, mode);
+            validateForMode(def).forEach(e => engineErrors.push(`${key}: ${e}`));
+            defs.push(def);
+        }
+        catch (e) { engineErrors.push(`${key}: ${e.message}`); }
+    }
+    if (defs.length === 0 && engineErrors.length === 0) engineErrors.push("no entries.");
+    if (engineErrors.length === 0) return { defs, errors: [] };
+
+    return { defs: [], errors: ["As a single definition:", ...singleErrors, "", "As an engine collection:", ...engineErrors] };
+}
+
+// Read, then cache every definition so engine validation runs. Returns null and shows the errors on failure.
+async function acceptDefinitions(parsed) {
+    const { defs, errors } = readDefinitions(parsed);
+    if (errors.length > 0) {
+        setError(errors.join("\n"));
+        return null;
+    }
+
+    const cacheErrors = [];
+    for (const def of defs) {
+        const entry = def.type === PLAYER_TYPE ? { objectType: "entity", definition: synthesizePlayerEntity(def) } : { objectType: def.type, definition: def };
+        (await cacheWithCapture([entry])).forEach(e => cacheErrors.push(`${def.id}: ${e}`));
+    }
+    if (cacheErrors.length > 0) {
+        setError(cacheErrors.join("\n"));
+        return null;
+    }
+    return defs;
 }
 
 // ── Button handlers ───────────────────────────────────────────────────────────
@@ -229,52 +276,55 @@ async function handleLoadJson() {
     try { parsed = JSON.parse(textareaEl.value); }
     catch (e) { setError(`JSON parse error: ${e.message}`); return; }
 
-    if (mode === "player") await handleLoadPlayerJson(parsed);
-    else                   await handleLoadEntityJson(parsed);
+    const defs = await acceptDefinitions(parsed);
+    if (defs === null) return;
+
+    // Save every entry, load the first.
+    const first = defs[0];
+    await Load({ id: first.type === PLAYER_TYPE ? synthesizePlayerEntity(first).id : first.id });
+    defs.forEach(persistCustom);
+    finishJsonLoad(first.id);
 }
 
-async function handleLoadEntityJson(parsed) {
-    if (parsed.type === PLAYER_TYPE) {
-        setError(`This definition is tagged "${PLAYER_TYPE}". Switch to Player mode to load it.`);
-        return;
-    }
+async function importJson(parsed) {
+    const defs = await acceptDefinitions(parsed);
+    if (defs === null) return;
 
-    const validationErrors = validateEntry(parsed);
-    if (validationErrors.length > 0) {
-        setError(validationErrors.join("\n"));
-        return;
+    for (const def of defs) {
+        const i = imports.findIndex(d => d.id === def.id);
+        if (i !== -1) imports[i] = def; else imports.push(def);
     }
-
-    const cacheErrors = await cacheWithCapture([{ objectType: parsed.type, definition: parsed }]);
-    if (cacheErrors.length > 0) {
-        setError(cacheErrors.join("\n"));
-        return;
-    }
-
-    await Load({ id: parsed.id });
-    persistCustom(parsed);
-    finishJsonLoad(parsed.id);
+    saveImports();
+    rebuildRegistries();
+    refreshDropdown();
+    selectEl.value = defs[0].id;
+    setStatus(`Imported ${defs.length} ${defs.length === 1 ? "entry" : "entries"}.`);
 }
 
-async function handleLoadPlayerJson(parsed) {
-    parsed.type = PLAYER_TYPE; // tag so it partitions into Player mode and persists as a player
+async function handleImportUrl() {
+    setError("");
+    let parsed;
+    try { parsed = await (await fetch(urlInputEl.value)).json(); }
+    catch (e) { setError(`Couldn't read JSON from URL: ${e.message}`); return; }
+    await importJson(parsed);
+}
 
-    const validationErrors = validatePlayerEntry(parsed);
-    if (validationErrors.length > 0) {
-        setError(validationErrors.join("\n"));
-        return;
-    }
+async function handleImportFile() {
+    setError("");
+    const file = fileInputEl.files[0];
+    fileInputEl.value = ""; // let the same file be picked again
+    let parsed;
+    try { parsed = JSON.parse(await file.text()); }
+    catch (e) { setError(`JSON parse error: ${e.message}`); return; }
+    await importJson(parsed);
+}
 
-    const synth = synthesizePlayerEntity(parsed);
-    const cacheErrors = await cacheWithCapture([{ objectType: "entity", definition: synth }]);
-    if (cacheErrors.length > 0) {
-        setError(cacheErrors.join("\n"));
-        return;
-    }
-
-    await Load({ id: synth.id });
-    persistCustom(parsed);
-    finishJsonLoad(parsed.id);
+function handleClearCache() {
+    imports = [];
+    localStorage.removeItem(importKey);
+    rebuildRegistries();
+    refreshDropdown();
+    setStatus("Cleared imported entries.");
 }
 
 function finishJsonLoad(id) {
@@ -384,6 +434,40 @@ function buildOverlay() {
     entityBtnRow.appendChild(loadBtn);
     entityBtnRow.appendChild(editBtn);
 
+    // Import section
+    const importLabel = document.createElement("label");
+    importLabel.className = "sim-label";
+    importLabel.textContent = "Import";
+
+    const importRow = document.createElement("div");
+    importRow.className = "sim-btn-row";
+
+    urlInputEl = document.createElement("input");
+    urlInputEl.type = "text";
+    urlInputEl.placeholder = "URL to a JSON file";
+    urlInputEl.spellcheck = false;
+
+    const urlBtn = document.createElement("button");
+    urlBtn.className = "sim-btn";
+    urlBtn.textContent = "From URL";
+    urlBtn.addEventListener("click", handleImportUrl);
+
+    fileInputEl = document.createElement("input");
+    fileInputEl.type = "file";
+    fileInputEl.accept = ".json,application/json";
+    fileInputEl.style.display = "none";
+    fileInputEl.addEventListener("change", handleImportFile);
+
+    const fileBtn = document.createElement("button");
+    fileBtn.className = "sim-btn";
+    fileBtn.textContent = "From File";
+    fileBtn.addEventListener("click", () => fileInputEl.click());
+
+    importRow.appendChild(urlInputEl);
+    importRow.appendChild(urlBtn);
+    importRow.appendChild(fileBtn);
+    importRow.appendChild(fileInputEl);
+
     // JSON section
     const jsonLabel = document.createElement("label");
     jsonLabel.className = "sim-label";
@@ -420,7 +504,13 @@ function buildOverlay() {
     clearBtn.textContent = "Clear";
     clearBtn.addEventListener("click", handleClear);
 
+    const clearCacheBtn = document.createElement("button");
+    clearCacheBtn.className = "sim-btn";
+    clearCacheBtn.textContent = "Clear Cache";
+    clearCacheBtn.addEventListener("click", handleClearCache);
+
     clearBtnRow.appendChild(clearBtn);
+    clearBtnRow.appendChild(clearCacheBtn);
 
     // Assemble panel
     panel.appendChild(header);
@@ -429,6 +519,8 @@ function buildOverlay() {
     panel.appendChild(sectionLabelEl);
     panel.appendChild(selectEl);
     panel.appendChild(entityBtnRow);
+    panel.appendChild(importLabel);
+    panel.appendChild(importRow);
     panel.appendChild(jsonLabel);
     panel.appendChild(textareaEl);
     panel.appendChild(jsonBtnRow);
