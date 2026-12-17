@@ -1,0 +1,237 @@
+{
+	"speakers": {
+		"dord": { "name": "Dord", "portrait": "img.portraitDord", "blip": "vox.blipDord" },
+		"dooky": { "name": "Dooky", "portrait": "img.portraitDooky", "blip": "vox.blipDooky" },
+		"dahn": { "name": "Dahn", "portrait": "img.portraitDahn", "blip": "vox.blipDahn" },
+		"burt": { "name": "Burt ist Gurt", "portrait": "img.portraitBurt", "blip": "vox.blipBurt" },
+		"chug": { "name": "Chug the Nug", "portrait": "img.portraitChug", "blip": "vox.blipNpc" },
+		"scoozy": { "name": "Scoozy Beeperdoo", "portrait": "img.portraitScoozy", "blip": "vox.blipNpc" },
+		"capochina": { "name": "Capochina Torotina", "portrait": "img.portraitCapochina", "blip": "vox.blipNpc" },
+		"pizza": { "name": "Pizza L'abizzo", "portrait": "img.portraitPizza", "blip": "vox.blipNpc" },
+		"poisson": { "name": "Mon Poisson-Chaussure", "portrait": "img.portraitPoisson", "blip": "vox.blipNpc" },
+		"shnee": { "name": "Shneesshnoar", "portrait": "img.portraitShneesshnoar", "blip": "vox.blipNpc" },
+		"shitty": { "name": "Mr Shitty", "portrait": "img.portraitMrShitty", "blip": "vox.blipVillain" },
+		"plunger": { "name": "The Unstoppable Shitty Plunger", "portrait": "img.portraitPlunger", "blip": "vox.blipVillain" },
+		"earwax": { "name": "Scarry EarWax", "portrait": "img.portraitEarwax", "blip": "vox.blipVillain" },
+		"speaker": { "name": "Park Loudspeaker", "portrait": "img.portraitMrShitty", "blip": "vox.blipVillain" },
+		"tilly": { "name": "Tilly Tchotchke", "portrait": "img.portraitTilly", "blip": "vox.blipNpc" },
+		"barker": { "name": "Barker Barney", "portrait": "img.portraitBarker", "blip": "vox.blipNpc" },
+		"tube": { "name": "Poop Tube", "portrait": "img.portraitTube", "blip": "vox.blipNpc" }
+	},
+
+	"tilly.hello": [{ "s": "tilly", "t": "Welcome to the gift shop! Everything is half off. The other half is also off. It's been a rough season." }],
+	"tilly.bye": [{ "s": "tilly", "t": "Come back soon! I'll be here. I'm a snow globe. I can't leave. Please come back." }],
+	"carnival.pop.intro": [{ "s": "barker", "t": "Step right up! Pop-a-Turd! Shoot the balloons before they deflate with shame!" }],
+	"carnival.pop.wrong": [
+		{ "s": "barker", "t": "Sorry, pal. This game needs a blaster. Tag in the little blue fella." },
+		{ "s": "dahn", "t": "Me! Pick me! Pew pew!" }
+	],
+	"carnival.whack.intro": [{ "s": "barker", "t": "Whack-a-Turd! They pop up, you knock 'em down. Just like real life!" }],
+	"carnival.whack.wrong": [
+		{ "s": "barker", "t": "This one needs a big swing. Your green friend with the wrench looks qualified." },
+		{ "s": "dord", "t": "Finally. A sport." }
+	],
+	"carnival.demo.intro": [{ "s": "barker", "t": "Demolition Dooky! Twelve crates, forty seconds, one very old man with explosives. What could go wrong?" }],
+	"carnival.demo.wrong": [
+		{ "s": "barker", "t": "Demolition requires the demolitions expert. Where's the old guy?" },
+		{ "s": "dooky", "t": "Old? I'm VINTAGE. Tag me in." }
+	],
+	"tube.empty": [{ "s": "tube", "t": "*gurgle* (The tube has nowhere to send you yet. Visit a zone first.)" }],
+	"burt.unlock": [
+		{ "s": "burt", "t": "Attention. Burt ist Gurt has been reassigned from Orientation to Active Duty." },
+		{ "s": "burt", "t": "Tag me in with the 4 key. I lash. I buckle. I file incident reports. Gurt ist Pflicht." },
+		{ "s": "dord", "t": "...The seatbelt is on the team now?" },
+		{ "s": "dooky", "t": "Better than the last guy." }
+	],
+	"scoozy.hint.turds": [{ "s": "scoozy", "t": "GOLDEN TURDS REMAIN HIDDEN. SOME SIT HIGH (DOOKY), SOME FAR (DAHN), SOME BEHIND CRATES (BLAST THEM). CUSHIONS GO UP. BOOP." }],
+
+	"intro.gate": [
+		{ "s": "dooky", "t": "Poopland! Sixty years I've waited to come back. Smell that? That's nostalgia. Or a gas leak." },
+		{ "s": "dord", "t": "Smells like my uncle's basement." },
+		{ "s": "dahn", "t": "On my planet this smell means 'welcome'. Also 'run'." },
+		{ "s": "speaker", "t": "ATTENTION, VISITORS. This is your new park manager, MR SHITTY. Star of the smash hit Super Shitty Mario!" },
+		{ "s": "plunger", "t": "AND I AM THE UNSTOPPABLE SHITTY PLUNGER! FROM GLOORBIO'S POOPY LAND! I CANNOT BE STOPPED. IT IS IN MY NAME." },
+		{ "s": "shitty", "t": "All rides are now mandatory. All exits are now decorative. Enjoy your stay. FOREVER. Hohohoho!" },
+		{ "s": "dord", "t": "...I paid forty bucks for this ticket." },
+		{ "s": "dooky", "t": "Then let's get our money's worth, boys. Somebody point me at something I can blow up." },
+		{ "s": "dahn", "t": "Pew pew time!" }
+	],
+
+	"burt.intro": [
+		{ "s": "burt", "t": "Hello. I am Burt. Burt ist Gurt. I am the Official Safety Ambassador of Poopland, a Super Shitty Studios Inc. company." },
+		{ "s": "burt", "t": "Before you proceed, Legal requires Mandatory Safety Orientation. Refusal is not a supported option." },
+		{ "s": "dord", "t": "Are you... a seatbelt?" },
+		{ "s": "burt", "t": "I am your friend. Please step onto the Safety Mat. Walk with the movement keys. Look around with the mouse. I will be watching. I am always watching." }
+	],
+	"burt.mat": [
+		{ "s": "burt", "t": "Excellent. Your feet are compliant." },
+		{ "s": "burt", "t": "Now jump onto the Safety Crate. Remember: every jump is a calculated risk the company does not insure." }
+	],
+	"burt.crate": [
+		{ "s": "burt", "t": "You have achieved altitude. Altitude has been logged." },
+		{ "s": "burt", "t": "Next: the Compliance Dummies. Hit them with ATTACK. Dord, your wrench is not approved for this use. Use it anyway." },
+		{ "s": "burt", "t": "SPECIAL performs a Plunger Slam. It hits everything around you. It is very unsafe. I am very proud." }
+	],
+	"burt.dummies": [
+		{ "s": "burt", "t": "Violence detected. Violence approved." },
+		{ "s": "burt", "t": "Now TAG in Dooky with the tag key or the number keys. Dooky plants bombs with ATTACK and detonates them with SPECIAL." },
+		{ "s": "burt", "t": "Please remove that Clog Crate. Stand clear of the blast radius. The blast radius is wherever you are." },
+		{ "s": "dooky", "t": "Finally, a seatbelt with taste." }
+	],
+	"burt.clog": [
+		{ "s": "burt", "t": "The Clog has been terminated. Its family has been notified." },
+		{ "s": "burt", "t": "Finally, tag in Dahn. Aim with the mouse and shoot the Safety Target with ATTACK. Hold SPECIAL for a charged shot." },
+		{ "s": "burt", "t": "Do not look directly at the plasma. I did, once. Now I am a seatbelt." },
+		{ "s": "dahn", "t": "That's not how that works." },
+		{ "s": "burt", "t": "That is exactly how that works." }
+	],
+	"burt.target": [
+		{ "s": "burt", "t": "Orientation complete. You are now Certified Safe. Your certificate will be mailed to your next of kin." },
+		{ "s": "burt", "t": "Three Golden Plungers were stolen and hidden in Piazza Cappuccino, Quai Hon Hon and Shneesshnoar Beach." },
+		{ "s": "burt", "t": "Return all three and the Drain Dome will open. Something unstoppable lives there. Please stop it." },
+		{ "s": "burt", "t": "Drink coffee with the coffee key. Chug a Chug Juice with the chug key. Press ESC to pause, check your team and read the map." },
+		{ "s": "burt", "t": "Burt ist Gurt. Gurt ist Pflicht. Have a safe day." }
+	],
+	"burt.waiting": [
+		{ "s": "burt", "t": "Orientation is still in progress. Your current task is displayed at the top of your screen, for your safety." }
+	],
+	"burt.tip1": [{ "s": "burt", "t": "Safety Tip #41: if you are being chased by sentient feces, you are already in violation of the dress code." }],
+	"burt.tip2": [{ "s": "burt", "t": "Safety Tip #12: hydration is important. Chug the Nug sells hydration. Chug the Nug is a valued partner." }],
+	"burt.tip3": [{ "s": "burt", "t": "Safety Tip #7: do not lick the fountain. We know. We have cameras." }],
+	"burt.tip4": [{ "s": "burt", "t": "Safety Tip #3: your seatbelt loves you. Your seatbelt is always there. Your seatbelt never leaves. Never." }],
+	"burt.tip5": [{ "s": "burt", "t": "Safety Tip #88: in the event of a water landing, you are in the wrong theme park." }],
+	"burt.tip6": [{ "s": "burt", "t": "Safety Tip #1: smile. Smiling is mandatory in Zones A through F. This is Zone A." }],
+
+	"chug.hello": [
+		{ "s": "chug", "t": "Yo yo YO! Chug the Nug, baby! Hydration is a LIFESTYLE!" },
+		{ "s": "chug", "t": "Chug Juice heals the whole squad and wakes up anybody taking a dirt nap. What'll it be?" }
+	],
+	"chug.bye": [{ "s": "chug", "t": "Stay moist, my dudes!" }],
+
+	"scoozy.hello": [
+		{ "s": "scoozy", "t": "BEEP. BOOP. SCOOZY BEEPERDOO AT YOUR SERVICE. I REPAIR RIDES. AND WEAPONS. MOSTLY WEAPONS NOW. BOOP." }
+	],
+	"scoozy.bye": [{ "s": "scoozy", "t": "PLEASE KEEP YOUR ARMS AND LEGS INSIDE YOUR BODY. BOOP." }],
+	"scoozy.hint.tutorial": [{ "s": "scoozy", "t": "THE SEATBELT AT THE GATE REQUIRES YOUR ATTENTION. RESISTANCE IS... DISCOURAGED." }],
+	"scoozy.hint.plungers": [{ "s": "scoozy", "t": "GOLDEN PLUNGERS DETECTED IN THE PIAZZA, THE QUAI AND THE BEACH. GATES ARE WEST, NORTH-WEST AND EAST. BOOP." }],
+	"scoozy.hint.dome": [{ "s": "scoozy", "t": "ALL THREE PLUNGERS RECOVERED. THE DRAIN DOME, NORTH-EAST, IS OPEN. HIT THE PLUNGER WHILE IT IS STUCK. THAT IS FREE ADVICE. BOOP." }],
+	"scoozy.hint.cave": [{ "s": "scoozy", "t": "THE DRAIN KEY OPENS THE EARWAX CAVERNS, FAR EAST. BRING EAR PROTECTION. I HAVE NO EARS. I AM FINE." }],
+	"scoozy.hint.castle": [{ "s": "scoozy", "t": "THE WAX SEAL OPENS CASTLE PLOPSWORTH, FAR NORTH. MR SHITTY AWAITS. HE SMELLS. BOOP." }],
+	"scoozy.hint.done": [{ "s": "scoozy", "t": "PARK STATUS: LIBERATED. RIDE STATUS: MOSTLY ON FIRE. HAPPINESS STATUS: BOOP." }],
+
+	"capochina.intro": [
+		{ "s": "capochina", "t": "Ciao, belli! Welcome to Caffè Capochina! Oh, what a mess they made of my piazza..." },
+		{ "s": "capochina", "t": "Those goons stole my three Golden Beans! Without them my cappuccino is just... a cappuccino!" },
+		{ "s": "capochina", "t": "Find them, and I'll make you a coffee so strong it fights back. Meanwhile, I sell Capochina-ccino. It heals!" }
+	],
+	"capochina.progress": [{ "s": "capochina", "t": "Still looking for my beans? They're somewhere in the piazza. The goons have no taste, so check the rooftops." }],
+	"capochina.done": [
+		{ "s": "capochina", "t": "My beans! My beautiful beans! Grazie mille!" },
+		{ "s": "capochina", "t": "Take these coffees, on the house. Don't tell the cow upstairs. That's my mother." }
+	],
+	"capochina.shop": [{ "s": "capochina", "t": "A little pick-me-up? Capochina-ccino, fresh from the udder... I mean, the machine!" }],
+	"capochina.bye": [{ "s": "capochina", "t": "Ciao ciao! Mind the cobblestones!" }],
+
+	"pizza.hello": [
+		{ "s": "pizza", "t": "Mamma mia! I am Pizza L'abizzo. I am a pizza. And I sell... pizza. Is a little bit awkward, no?" },
+		{ "s": "pizza", "t": "Eat my Pizza Power and you get bigger-boned. Permanently! Please don't think about where it comes from." }
+	],
+	"pizza.bye": [{ "s": "pizza", "t": "Arrivederci! Don't-a forget to tip the crust!" }],
+
+	"poisson.intro": [
+		{ "s": "poisson", "t": "Hon hon! Bonjour! I am Mon Poisson-Chaussure. A fish. In a shoe. Do not ask." },
+		{ "s": "poisson", "t": "Ze goons stole my three shoelaces, and now I am... how you say... flopping." },
+		{ "s": "poisson", "t": "Bring zem back and I will pay you handsomely. In coins. Not fish. Never fish." }
+	],
+	"poisson.progress": [{ "s": "poisson", "t": "Mes lacets! Zey are somewhere along ze river. Ze tower, ze barges... look everywhere, mon ami!" }],
+	"poisson.done": [
+		{ "s": "poisson", "t": "Magnifique! I am laced! I am ze most fashionable fish in Poopland!" },
+		{ "s": "poisson", "t": "Take zis reward. And zis advice: never trust a croissant. Hon hon." }
+	],
+	"poisson.after": [{ "s": "poisson", "t": "Ah, ze river. So romantic. So brown. Hon hon." }],
+
+	"shnee.intro": [
+		{ "s": "shnee", "t": "Shnee! Shnoar! Hi hi hi! I'm Shneesshnoar!" },
+		{ "s": "shnee", "t": "I was building the BEST sandcastle and the poop guys took my five seashells! Can you find them? Pleeeease?" }
+	],
+	"shnee.progress": [{ "s": "shnee", "t": "Shells shells shells! They're all over the beach. One's on the pier, I think. Shnoar!" }],
+	"shnee.done": [
+		{ "s": "shnee", "t": "MY SHELLS! Shneeeeee! You're the best!" },
+		{ "s": "shnee", "t": "Here, take my Chug Juice! I don't need it, I live in the sea. Kind of. Sometimes." }
+	],
+	"shnee.after": [{ "s": "shnee", "t": "My sandcastle is gonna be SO big. Bigger than the castle! Mr Shitty is gonna be SO jealous!" }],
+
+	"piazza.enter": [
+		{ "s": "dooky", "t": "Piazza Cappuccino. I had my first date here. She left with the waiter." },
+		{ "s": "dord", "t": "There's goons everywhere. Good. I'm in a mood." }
+	],
+	"quai.enter": [
+		{ "s": "dahn", "t": "Ooh, a river! Can I drink it?" },
+		{ "s": "dord", "t": "No." },
+		{ "s": "dooky", "t": "Absolutely not. Not even in the M-rated version." }
+	],
+	"beach.enter": [
+		{ "s": "dahn", "t": "SAND! It gets everywhere! I love it!" },
+		{ "s": "dooky", "t": "At my age, sand is a medical event." }
+	],
+	"cave.enter": [
+		{ "s": "dord", "t": "It's sticky. Why is the floor sticky." },
+		{ "s": "dooky", "t": "Don't ask questions you don't want answered, son." }
+	],
+	"castle.enter": [
+		{ "s": "speaker", "t": "Welcome to Castle Plopsworth! Please enjoy the stairs. There is no elevator. There was never an elevator." },
+		{ "s": "dahn", "t": "He's at the top. I can smell him from here." }
+	],
+
+	"arena.ambush": [
+		{ "s": "speaker", "t": "Goons! Protect the Golden Plunger! And look busy!" }
+	],
+	"plunger.got": [
+		{ "s": "dord", "t": "A Golden Plunger. Feels good in the hand." },
+		{ "s": "dooky", "t": "That's what she said. In 1971." }
+	],
+	"plunger.allThree": [
+		{ "s": "dahn", "t": "That's all three! The Drain Dome should be open now!" },
+		{ "s": "dord", "t": "Time to stop the unstoppable." }
+	],
+
+	"boss.plunger.intro": [
+		{ "s": "plunger", "t": "WHO DARES ENTER THE DRAIN DOME? I AM UNSTOPPABLE! I HAVE NEVER BEEN STOPPED!" },
+		{ "s": "plunger", "t": "...EXCEPT ONCE. BY A TOILET. WE DO NOT TALK ABOUT IT." },
+		{ "s": "dooky", "t": "Boys, when he slams down he gets stuck. That's when we hit him." }
+	],
+	"boss.plunger.phase2": [{ "s": "plunger", "t": "STOP HITTING ME WHILE I'M STUCK! THAT'S THE ONLY TIME IT WORKS!" }],
+	"boss.plunger.phase3": [{ "s": "plunger", "t": "MAXIMUM SUCTION! ENGAGE THE PLUNGE-O-MATIC!" }],
+	"boss.plunger.defeat": [
+		{ "s": "plunger", "t": "I... HAVE... BEEN... STOPPED. TELL GLOORBIO... I'M SORRY..." },
+		{ "s": "dahn", "t": "It dropped a key! A Drain Key!" },
+		{ "s": "dord", "t": "The EarWax Caverns. East end of the plaza. Let's go." }
+	],
+	"boss.earwax.intro": [
+		{ "s": "earwax", "t": "Ohhh... visitors... come closer... I want to clean your ears... FROM THE INSIDE." },
+		{ "s": "dahn", "t": "I don't even HAVE ear holes!" },
+		{ "s": "earwax", "t": "I'll MAKE some!" }
+	],
+	"boss.earwax.phase2": [{ "s": "earwax", "t": "My little waxlings! Come to mommy! Stick to them!" }],
+	"boss.earwax.defeat": [
+		{ "s": "earwax", "t": "Nooo... I'm melting... like a candle... at a romantic dinner..." },
+		{ "s": "dooky", "t": "Got the Wax Seal. Castle Plopsworth, here we come." }
+	],
+	"boss.shitty.intro": [
+		{ "s": "shitty", "t": "Well, well, well. The Plumber, the Pensioner and... whatever that is." },
+		{ "s": "dahn", "t": "I'm an ALIEN!" },
+		{ "s": "shitty", "t": "You're a SNACK. Welcome to my castle, boys. Admission is your dignity." }
+	],
+	"boss.shitty.phase2": [{ "s": "shitty", "t": "You think you can flush ME? I've been flushed by the BEST! Turdlings, assemble!" }],
+	"boss.shitty.phase3": [{ "s": "shitty", "t": "ENOUGH! Behold my FINAL FORM! It's the same, but BIGGER!" }],
+	"boss.shitty.defeat": [
+		{ "s": "shitty", "t": "Impossible... I was... the STAR... of a HIT GAME..." },
+		{ "s": "dord", "t": "It was a mid game at best." },
+		{ "s": "dooky", "t": "Rated M for Meh." },
+		{ "s": "dahn", "t": "Pew." }
+	],
+	"ending.burt": [
+		{ "s": "burt", "t": "Congratulations. Poopland has been liberated. Your heroism has been logged." },
+		{ "s": "burt", "t": "Please exit through the gift shop. The gift shop is mandatory. Burt ist Gurt." }
+	]
+}
