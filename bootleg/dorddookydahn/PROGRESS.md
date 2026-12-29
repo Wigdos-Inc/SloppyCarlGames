@@ -7,7 +7,7 @@ Rating: M for Mature, RP S for Shitty.
 
 - **Phase 1 — Build: complete.** The game is playable start to finish with placeholder assets.
 - **Phase 2 — Handoff: delivered.** See ASSET_LIST.md and ENGINE_OBSTACLES.md.
-- **Phase 3 — Finish: in progress.** Images wired (2026-12-16): title logo, title background, park map, ending card, and 7 portraits (Dord, Dooky, Dahn, Burt, Pizza, Poisson, Shneesshnoar). 2026-12-17: the other 9 portraits and the coin icon. Every portrait is real now; `portraitPlaceholder.jpeg` is unused. Still placeholder: the other icons, signs, all music, jingles, sfx and voice barks (AUDIO_BRIEF.md has the creative direction).
+- **Phase 3 — Finish: in progress.** Images wired (2026-12-16): title logo, title background, park map, ending card, and 7 portraits (Dord, Dooky, Dahn, Burt, Pizza, Poisson, Shneesshnoar). 2026-12-17: the other 9 portraits and the coin icon. 2026-12-19: 9 more icons, a new Barker portrait (PNG), front/back gate art for all six gates, the castle, Burt's poster and the café sign. Every portrait is real; `portraitPlaceholder.jpeg` and the old `portraitBarker.jpeg` are unused. Still placeholder: `iconCoffee`, the pizzeria/Chug/booth/gift-shop signs, all music, jingles, sfx and voice barks (AUDIO_BRIEF.md has the creative direction).
 - **Expansions: built (2026-12-17).** Everything the author approved in EXPANSIONS.md: jailbreaks JB-2 to JB-6, and A1–A8, B1–B5, C1–C3, D1–D4, D6 (no fast travel), D7, E1, E2, E4, E5. Not built (author's call): C4, C5, D5, D8, E3; JB-7 to JB-9 denied.
 
 ## Expansions (what each one is in the game)
@@ -84,6 +84,8 @@ Every zone was built and played through scripted input (synthetic key events plu
 - **Dialogue never pauses the engine.** The game freezes its own logic and player input, so pointer lock and the camera stay live. Choices use W/S + E.
 - **HUD, dialogue and shops are the game's own DOM.** Engine menus are only used outside levels or while paused.
 - **Placeholder audio = generated WAVs; placeholder images = SVGs.** In-world sign images are measured at boot and fitted to their boards keeping aspect ratio; SVGs among them are rasterised.
+- **Cut-out art is drawn as engine sprites** (`Flat` in `zones/kit.js`: a fixed sprite plane, transparent pixels see-through). Gates are two sprites back to back, 0.3 apart (`Gate`), with invisible pillars and a beam; the old 3D arches and the main gate's toppers are gone, and the south wall now ends at the painted gate. The castle art replaces the primitive castle in the hub (an invisible block behind it keeps the footprint solid). Gate Front art faces the side you approach the place from, Back faces the side you leave from.
+- **The Barker is Barker Bazza**, an Aussie Shepherd, to match the new portrait. His lines and the carnival rules/win/lose text use Australian slang. He has no 3D model (he's only a portrait and voice at the booths), so nothing in the world changed.
 - **Zones reset foes on re-entry.** Coins, quest items, Golden Plungers, keys and boss kills persist. Autosave on zone change, every pickup, quests and key events.
 - **Difficulty:** foes scale by zone (Piazza 1.0 → Castle 1.9). Contact damage was tuned down after testing (Turdling 6, Grunt 10), with 1.0 s i-frames.
 - **Aim assist:** Dahn's bolts snap to foes within 12° and to plasma targets within 16° of the camera, range 36.

@@ -1,6 +1,6 @@
 // Quai Hon Hon: a river with two quays. Dahn shoots the bridge target to open the way north,
 // then the trio climbs the Tour Hon Hon; the Golden Plunger waits on its top deck.
-import { Box, Cyl, Cone, Pyramid, Ramp, Arch, Zone, Turds, Pads, Enclosure, Tube } from "./kit.js";
+import { Box, Cyl, Cone, Pyramid, Ramp, Gate, Zone, Turds, Pads, Enclosure, Tube } from "./kit.js";
 import { T } from "../text.js";
 
 const SOUTH = 3;
@@ -23,7 +23,7 @@ function Terrain() {
 		Box("edge-e", [179.5, 0, 60], [1, 30, 120], null, { mode: "invisible" }),
 		Box("edge-s", [90, 0, 0.5], [180, 30, 1], null, { mode: "invisible" }),
 		Box("edge-n", [90, 0, 119.5], [180, 30, 1], null, { mode: "invisible" }),
-		...Arch("arch-exit", 8, 25, 8, 6, "#9a8a7a", "img.signQuai", "x").map(Lift),
+		...Gate("arch-exit", 8, 25, 8, "x", "Quai", -1).map(Lift),
 
 		// Tour Hon Hon: legs, a first deck (arena, top 9.6) and a top deck (top 15.6).
 		Box("tower-leg-a", [56, NORTH, 96], [1, 4, 1], "#5a5a62"),

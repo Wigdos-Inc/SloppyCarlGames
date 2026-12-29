@@ -15,25 +15,25 @@
 		"earwax": { "name": "Scarry EarWax", "portrait": "img.portraitEarwax", "blip": "vox.blipVillain" },
 		"speaker": { "name": "Park Loudspeaker", "portrait": "img.portraitMrShitty", "blip": "vox.blipVillain" },
 		"tilly": { "name": "Tilly Tchotchke", "portrait": "img.portraitTilly", "blip": "vox.blipNpc" },
-		"barker": { "name": "Barker Barney", "portrait": "img.portraitBarker", "blip": "vox.blipNpc" },
+		"barker": { "name": "Barker Bazza", "portrait": "img.portraitBarker", "blip": "vox.blipNpc" },
 		"tube": { "name": "Poop Tube", "portrait": "img.portraitTube", "blip": "vox.blipNpc" }
 	},
 
 	"tilly.hello": [{ "s": "tilly", "t": "Welcome to the gift shop! Everything is half off. The other half is also off. It's been a rough season." }],
 	"tilly.bye": [{ "s": "tilly", "t": "Come back soon! I'll be here. I'm a snow globe. I can't leave. Please come back." }],
-	"carnival.pop.intro": [{ "s": "barker", "t": "Step right up! Pop-a-Turd! Shoot the balloons before they deflate with shame!" }],
+	"carnival.pop.intro": [{ "s": "barker", "t": "Roll up, roll up! Pop-a-Turd! Pop the little stinkers before they go flat as a tack, ya legends!" }],
 	"carnival.pop.wrong": [
-		{ "s": "barker", "t": "Sorry, pal. This game needs a blaster. Tag in the little blue fella." },
+		{ "s": "barker", "t": "Nah, yeah, nah. This one needs a shooter, mate. Tag in the little blue fella, he's a ripper." },
 		{ "s": "dahn", "t": "Me! Pick me! Pew pew!" }
 	],
-	"carnival.whack.intro": [{ "s": "barker", "t": "Whack-a-Turd! They pop up, you knock 'em down. Just like real life!" }],
+	"carnival.whack.intro": [{ "s": "barker", "t": "Whack-a-Turd! They pop up, you give 'em a fair dinkum walloping. Bonzer fun for the whole family!" }],
 	"carnival.whack.wrong": [
-		{ "s": "barker", "t": "This one needs a big swing. Your green friend with the wrench looks qualified." },
+		{ "s": "barker", "t": "Strewth, you'll want more grunt than that. Your green mate with the wrench is built like a brick dunny." },
 		{ "s": "dord", "t": "Finally. A sport." }
 	],
-	"carnival.demo.intro": [{ "s": "barker", "t": "Demolition Dooky! Twelve crates, forty seconds, one very old man with explosives. What could go wrong?" }],
+	"carnival.demo.intro": [{ "s": "barker", "t": "Demolition Dooky! Twelve crates, forty seconds, one old bloke with a box of bangers. She'll be right!" }],
 	"carnival.demo.wrong": [
-		{ "s": "barker", "t": "Demolition requires the demolitions expert. Where's the old guy?" },
+		{ "s": "barker", "t": "Oi, this one's for the explosives fella. Where's the old bloke got to? Havin' a kip, probably." },
 		{ "s": "dooky", "t": "Old? I'm VINTAGE. Tag me in." }
 	],
 	"tube.empty": [{ "s": "tube", "t": "*gurgle* (The tube has nowhere to send you yet. Visit a zone first.)" }],

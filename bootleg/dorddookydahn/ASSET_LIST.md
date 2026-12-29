@@ -41,7 +41,7 @@ cropped to fill the square, not stretched.
 | `img.portraitMrShitty` | Mr Shitty: poop pile with top hat, yellow eyes. Also used for the park loudspeaker | **real asset** | P1 |
 | `img.portraitPlunger` | The Unstoppable Shitty Plunger: furious red plunger-bot | **real asset** | P1 |
 | `img.portraitTilly` | Tilly Tchotchke (expansion D2): the gift shop's talking snow globe, pink castle inside, desperate saleswoman smile | **real asset** | P2 |
-| `img.portraitBarker` | Barker Barney (expansion D1): carnival barker in a striped jacket and straw boater, megaphone | **real asset** | P2 |
+| `img.portraitBarker` | Barker Bazza (expansion D1): Aussie Shepherd carnival barker, straw boater, red-striped jacket, megaphone | **real asset** | P2 |
 | `img.portraitTube` | The Poop Tube (expansion E2): a green pipe with a brown gurgle on top; it only gurgles | **real asset** | P3 |
 
 Every portrait has real art. The supplied `assets/img/portrait/portraitPlaceholder.jpeg` is no longer used; a new speaker can borrow it
@@ -49,45 +49,65 @@ until their portrait arrives.
 
 ## Images — icons (HUD, Team screen)
 
-Square PNG with a transparent background, any size (the supplied coin is 1024×1024). Shown at 26–34 px. Every icon without a
-status is still a generated SVG placeholder.
+Square PNG with a transparent background, any size (the supplied ones are 1024×1024). Shown at 26–34 px.
 
-| ID | Used | Description | Pri |
-|---|---|---|---|
-| `img.iconCoin` | HUD coin counter | Plop Coin (gold coin with a poop emblem). **real asset** | P2 |
-| `img.iconCoffee` | HUD item slot (F) | Capochina-ccino cup | P2 |
-| `img.iconChug` | HUD item slot (G) | Chug Juice bottle | P2 |
-| `img.iconGoldenPlunger` | HUD key items | Golden Plunger | P2 |
-| `img.iconDrainKey` | HUD key items | Drain Key | P2 |
-| `img.iconWaxSeal` | HUD key items | Wax Seal | P2 |
-| `img.iconBean`, `img.iconLace`, `img.iconShell` | Reserved for quest items (not shown yet) | Golden Bean, shoelace, seashell | P3 |
-| `img.iconTicket` | HUD ticket counter (expansion D1/D2) | Red carnival ticket, "ADMIT 1" | P2 |
-| `img.iconGoldenTurd` | HUD Golden Turd counter (expansion D3) | A shiny golden poop swirl | P2 |
-
-Current placeholders: SVG icons (`assets/img/icon/*.svg`).
-
-## Images — in-world signs (drawn by the engine on boards)
-
-PNG or JPG; **not SVG**, because the engine can't decode SVG in-world. The placeholder SVGs are rasterised at boot. Each image is
-fitted inside its board, keeping its own aspect ratio. Matching the board's aspect fills it edge to edge.
-
-| ID | Where | Board (w × h, aspect) | Description | Pri |
+| ID | Used | Description | Status | Pri |
 |---|---|---|---|---|
-| `img.signPoopland` | Main entrance arch (both faces) | 14 × 1.6 (≈ 9:1) | "POOPLAND" in multicolour carnival letters | P2 |
-| `img.signPiazza` | Hub west gate + Piazza exit arch | 8 × 1.6 (5:1) | "PIAZZA CAPPUCCINO" | P2 |
-| `img.signQuai` | Hub north-west gate + Quai exit arch | 8 × 1.6 (5:1) | "QUAI HON HON" | P2 |
-| `img.signBeach` | Hub east gate + Beach exit arch | 8 × 1.6 (5:1) | "SHNEESSHNOAR BEACH" | P2 |
-| `img.signDome` | Hub north-east gate | 8 × 1.6 (5:1) | "DRAIN DOME" | P2 |
-| `img.signCave` | Hub far-east gate | 8 × 1.6 (5:1) | "EARWAX CAVERNS" | P2 |
-| `img.signCastle` | Castle keep façade (hub) | 12 × 2.4 (5:1) | "CASTLE PLOPSWORTH" | P2 |
-| `img.signBurt` | Safety orientation yard fence | 10 × 2.5 (4:1) | "SAFETY IS MANDATORY" corporate poster | P3 |
-| `img.signCafe` | Caffè Capochina front (Piazza) | 12 × 2.4 (5:1) | "CAFFÈ CAPOCHINA" | P3 |
-| `img.signPizzeria` | Pizzeria front (Piazza) | 12 × 2.4 (5:1) | "PIZZERIA L'ABIZZO" | P3 |
-| `img.signChug` | Chug the Nug stand (hub) | 6 × 1.4 (≈ 4.3:1) | "CHUG THE NUG" | P3 |
-| `img.signPopATurd` | Pop-a-Turd booth board (hub carnival row) | 6 × 1.4 (≈ 4.3:1) | "POP-A-TURD", carnival lettering with a turd balloon | P2 |
-| `img.signWhackATurd` | Whack-a-Turd booth board | 6 × 1.4 (≈ 4.3:1) | "WHACK-A-TURD", a mallet bopping a turd | P2 |
-| `img.signDemolition` | Demolition Dooky booth board | 6 × 1.4 (≈ 4.3:1) | "DEMOLITION DOOKY", hazard stripes and a cartoon bomb | P2 |
-| `img.signGiftShop` | Gift shop roof by the entrance | 5 × 1.3 (≈ 3.8:1) | "GIFT SHOP" ("Exit through it. It's mandatory.") | P2 |
+| `img.iconCoin` | HUD coin counter | Plop Coin (gold coin with a poop emblem) | **real asset** | P2 |
+| `img.iconCoffee` | HUD item slot (F) | Capochina-ccino cup | placeholder SVG | P2 |
+| `img.iconChug` | HUD item slot (G) | Chug Juice bottle | **real asset** | P2 |
+| `img.iconGoldenPlunger` | HUD key items | Golden Plunger | **real asset** | P2 |
+| `img.iconDrainKey` | HUD key items | Drain Key | **real asset** | P2 |
+| `img.iconWaxSeal` | HUD key items | Wax Seal | **real asset** | P2 |
+| `img.iconBean`, `img.iconLace`, `img.iconShell` | Reserved for quest items (not shown yet) | Golden Bean, shoelace, seashell | **real assets** | P3 |
+| `img.iconTicket` | HUD ticket counter (expansion D1/D2) | Red carnival ticket, "ADMIT 1" | **real asset** | P2 |
+| `img.iconGoldenTurd` | HUD Golden Turd counter (expansion D3) | A shiny golden poop swirl | **real asset** | P2 |
+
+## Images — in-world art
+
+PNG or JPG; **not SVG**, because the engine can't decode SVG in-world (the placeholder SVGs are rasterised at boot). Two kinds:
+
+- **Cut-outs** (transparent PNG) stand free in the world as engine sprites: transparent pixels show what's behind. Any shape
+  works; tell me where it goes and I size it to the spot.
+- **Board signs** are painted on the face of a box, so transparent pixels show the board's own colour. The image is fitted
+  inside the face keeping its shape; matching the board's aspect fills it edge to edge. Use an opaque background.
+
+### Gates (cut-outs, a front and a back each)
+
+Each gate is a whole archway on a transparent 1080×607 canvas. **Front** is seen when walking toward the place, **Back**
+("thank you / exit" side) when leaving it. The code is measured to this layout: the opening centred, the pillars' inner edges
+468 px apart, the painted ground 62 px above the bottom edge, the arch's underside about 300 px above the ground. New gate art
+with the same layout is a manifest-only swap; a different layout needs me to re-measure.
+
+| ID | Where | Status | Pri |
+|---|---|---|---|
+| `img.signPooplandFront` / `Back` | Main entrance (hub). Front faces the arrival side | **real asset** | P2 |
+| `img.signPiazzaFront` / `Back` | Hub west gate (Front) + Piazza exit (Back) | **real asset** | P2 |
+| `img.signQuaiFront` / `Back` | Hub north-west gate (Front) + Quai exit (Back) | **real asset** | P2 |
+| `img.signBeachFront` / `Back` | Hub east gate (Front) + Beach exit (Back) | **real asset** | P2 |
+| `img.signDomeFront` / `Back` | Hub north-east gate (Front; the Back faces the wall) | **real asset** | P2 |
+| `img.signCaveFront` / `Back` | Hub far-east gate (Front; the Back faces the wall) | **real asset** | P2 |
+
+### Other cut-outs
+
+| ID | Where | Spec | Status | Pri |
+|---|---|---|---|---|
+| `img.signCastle` | Castle Plopsworth over the hub's north wall: the art *is* the castle (an invisible block behind it). Door centred, painted ground 27 px above the bottom edge | 1080×607 transparent | **real asset** | P2 |
+| `img.signBurt` | "SAFETY IS MANDATORY" poster on two posts by the safety yard fence | 810×1080 transparent | **real asset** | P3 |
+
+### Board signs
+
+| ID | Where | Board (w × h, aspect) | Description | Status | Pri |
+|---|---|---|---|---|---|
+| `img.signCafe` | Caffè Capochina front (Piazza) | 4.5 × 6 (3:4) | Wooden sign with Capochina | **real asset** | P3 |
+| `img.signPizzeria` | Pizzeria front (Piazza) | 12 × 2.4 (5:1) | "PIZZERIA L'ABIZZO" | placeholder SVG | P3 |
+| `img.signChug` | Chug the Nug stand (hub) | 6 × 1.4 (≈ 4.3:1) | "CHUG THE NUG" | placeholder SVG | P3 |
+| `img.signPopATurd` | Pop-a-Turd booth board (hub carnival row) | 6 × 1.4 (≈ 4.3:1) | "POP-A-TURD", carnival lettering with a turd balloon | placeholder SVG | P2 |
+| `img.signWhackATurd` | Whack-a-Turd booth board | 6 × 1.4 (≈ 4.3:1) | "WHACK-A-TURD", a mallet bopping a turd | placeholder SVG | P2 |
+| `img.signDemolition` | Demolition Dooky booth board | 6 × 1.4 (≈ 4.3:1) | "DEMOLITION DOOKY", hazard stripes and a cartoon bomb | placeholder SVG | P2 |
+| `img.signGiftShop` | Gift shop roof by the entrance | 5 × 1.3 (≈ 3.8:1) | "GIFT SHOP" ("Exit through it. It's mandatory.") | placeholder SVG | P2 |
+
+Any board sign can become a cut-out instead (a transparent PNG in any shape); the board's size and shape then change to suit it.
 
 ---
 
@@ -198,7 +218,7 @@ Placeholders: chiptune loops from `tools/gen_audio.mjs` (`assets/audio/music/*.w
 | `vox.tagInDord` / `vox.tagInDooky` / `vox.tagInDahn` | Tag-in entrance barks (C1), 1–2 s each | Draft lines in AUDIO_BRIEF.md | P2 |
 | `vox.ultDord` / `vox.ultDooky` / `vox.ultDahn` | Ultimate barks (C2), 1–3 s | Draft lines in AUDIO_BRIEF.md | P2 |
 | `vox.burtLash` / `vox.burtShield` | Burt playable (D4): tag-in and ultimate barks, safety announcements | Draft lines in AUDIO_BRIEF.md | P3 |
-| `vox.announcer` | Carnival game starts (D1) | Barker Barney: "Step right up!" | P3 |
+| `vox.announcer` | Carnival game starts (D1) | Barker Bazza: "Roll up, roll up!" | P3 |
 
 Placeholders for the barks are short blip burbles (`assets/audio/voice/*.wav`).
 | *(optional)* `vox.<lineId>` | Any dialogue line | Recorded line. Add `"v": "vox.<id>"` to that line in `data/dialogue.json` and the file to the manifest. It plays instead of the blips | P3 |

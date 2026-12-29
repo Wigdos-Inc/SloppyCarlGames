@@ -131,12 +131,6 @@ function Sign(w, h, text, bg, fg) {
 }
 
 const SIGNS = {
-	signPoopland: Sign(1024, 256, "POOPLAND", "#c8964a", "#ff5a5a"),
-	signPiazza: Sign(1024, 256, "PIAZZA CAPPUCCINO", "#e8d8b8", "#7a3a1a"),
-	signQuai: Sign(1024, 256, "QUAI HON HON", "#3a4a7a", "#f2f2f2"),
-	signBeach: Sign(1024, 256, "SHNEESSHNOAR BEACH", "#f2d27a", "#1a6aa0"),
-	signDome: Sign(1024, 256, "DRAIN DOME", "#5a1a1a", "#ff4a3a"),
-	signCave: Sign(1024, 256, "EARWAX CAVERNS", "#3a2a0a", "#f2c020"),
 	signCastle: Sign(1024, 256, "CASTLE PLOPSWORTH", "#2a1a3a", "#e8c35a"),
 	signBurt: Sign(1024, 256, "SAFETY IS MANDATORY", "#e8e8e8", "#2a6a3a"),
 	signCafe: Sign(1024, 256, "CAFFÈ CAPOCHINA", "#f6efe0", "#6a3a1a"),

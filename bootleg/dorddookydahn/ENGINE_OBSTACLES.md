@@ -10,7 +10,7 @@ severity · what SAGE said · the workaround and where it lives · whether a jai
 |---|---|
 | **Blocker** | OBS-01 runtime entity control |
 | **Major** | OBS-02 no game-usable combat · OBS-03 stun soft-lock · OBS-04 no character swap · OBS-05 no enemy AI · OBS-06 entities never animate · OBS-12 menus mid-level break camera input · OBS-19 null spawn surface silently re-anchored · OBS-24 no model/texture import |
-| **Minor** | OBS-07 to OBS-11, OBS-13 to OBS-18, OBS-20 to OBS-23, OBS-25 to OBS-34 (OBS-30 and OBS-31 are engine bugs) |
+| **Minor** | OBS-07 to OBS-11, OBS-13 to OBS-18, OBS-20 to OBS-23, OBS-25 to OBS-36 (OBS-30 and OBS-31 are engine bugs) |
 
 The single biggest ask from this game: an **entity API** (spawn, despawn, move, velocity, rotate, scale, tint, part poses) plus
 a **player API** (swap, launch, live stats, play an animation set). Together they would remove all six jailbreaks and the
@@ -243,3 +243,19 @@ JB-2 to JB-9 were proposed in EXPANSIONS.md; the author marked each one there. E
 - **Type:** documentation gap
 - **SAGE:** confirmed the release-gravity ramp (`MOVEMENT_TUNING.ReleaseGravity`, `ReleaseRampMs`) and that the jump speed is solved by simulation, not a formula.
 - **Workaround:** heights measured in the browser and tuned with a flight model; pads accept the held-jump bonus as a feature — `src/moves.js`, cushion values in `src/zones/*.js`.
+
+### OBS-35 · Phase 3 (sign art) · An image sprite always logs a validation warning — minor
+- **Trying to:** show the supplied gate and castle art (transparent PNG cut-outs) free-standing in the world, as `shape: "plane"` objects with `primitiveOptions.sprite.image` and `follow: "none"`.
+- **Expected:** one clean way to author an image sprite.
+- **Actual:** both forms warn in dev mode. With `texture.base` (even `{ id: "none" }`), every sprite logs "a sprite with an image draws no base texture, dropping it once the image loads". Without `texture`, the build logs `generatedTexture.id: missing, using fallback "default-tiles"` (once per batch). The sprites themselves render correctly, with real transparency.
+- **Type:** API ergonomics
+- **SAGE:** no payload form avoids both. `normalizeTexture` always validates `base` against `generatedTexture`, where `id` is expected (`normalize.js:629`, `canonSchemas.json:990-994`); the sprite check fires on any key in `base` (`normalize.js:811`). Omitting `texture` is the intended form (SAGE's inference from source).
+- **Workaround:** `texture` is omitted and the harmless fallback warning stays — [`src/zones/kit.js`](src/zones/kit.js) `Flat`.
+
+### OBS-36 · Phase 3 (sign art) · A decal can't show the world through its transparent pixels — minor
+- **Trying to:** mount cut-out art (a gate whose opening must be see-through) as a decal on a box.
+- **Expected:** transparent decal pixels on an invisible host would show the world behind.
+- **Actual:** an image decal honours PNG alpha, but transparent pixels show the host's own face, and `mode: "invisible"` hides the host's decals too (`Render.js:1281, 1687`, per SAGE). Only a sprite plane shows the world through.
+- **Type:** missing feature
+- **SAGE:** suggested the sprite plane (`shape: "plane"`, `primitiveOptions.sprite`, `follow: "none"`); also inferred, untested, that a host with a fully transparent base colour might work.
+- **Workaround:** gates, the castle and Burt's poster are sprites; opaque signs stay board decals — [`src/zones/kit.js`](src/zones/kit.js) `Flat` and `Gate`.

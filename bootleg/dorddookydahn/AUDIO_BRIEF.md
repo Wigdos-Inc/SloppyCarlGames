@@ -201,4 +201,4 @@ Short shouted lines, 1–2 s. Here are draft scripts. When I build these, the te
 | `vox.ultDahn` | "Mom! Bring the ship!" |
 | `vox.burtLash` | "Please remain seated." |
 | `vox.burtShield` | "Buckle up. It's the law." |
-| `vox.announcer` | D1 booth announcer: "Step right up!" / "Time!" / "Winner!" (3 short clips) |
+| `vox.announcer` | D1 booth announcer Barker Bazza, an Aussie Shepherd in a boater: broad, sunny Australian accent through a tinny megaphone, a bark tucked into the end. "Roll up, roll up!" / "Time's up!" / "Ripper!" (3 short clips) |

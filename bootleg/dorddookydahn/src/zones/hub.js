@@ -1,6 +1,6 @@
 // Poopland Plaza: the hub. Burt's safety orientation runs here, and every other zone opens off it.
 // Also: the carnival row (D1), the gift shop by the entrance (D2), rides (D6) and the plaza Poop Tube (E2).
-import { FLOOR, Box, Cyl, Ball, Cone, Torus, Sign, Arch, Zone, Patches, Turds, Pads, Enclosure, Tube } from "./kit.js";
+import { FLOOR, Box, Cyl, Ball, Cone, Torus, Sign, Gate, Flat, Zone, Patches, Turds, Pads, Enclosure, Tube } from "./kit.js";
 import { Unlocked, TUTORIAL_DONE } from "../rules.js";
 import { T } from "../text.js";
 
@@ -63,8 +63,8 @@ function Terrain() {
 		Box("lawn-yard", [46, 2, 47], [34, 0.1, 34], "#6aa84a"),
 
 		// Park boundary with openings for the gates.
-		Box("wall-south-a", [36.5, 2, 24], [73, 5, 1.6], WALL, { tex: "stone-block" }),
-		Box("wall-south-b", [123.5, 2, 24], [73, 5, 1.6], WALL, { tex: "stone-block" }),
+		Box("wall-south-a", [34, 2, 24], [68, 5, 1.6], WALL, { tex: "stone-block" }),
+		Box("wall-south-b", [126, 2, 24], [68, 5, 1.6], WALL, { tex: "stone-block" }),
 		Box("wall-west-a", [1, 2, 60], [2, 5, 72], WALL, { tex: "stone-block" }),
 		Box("wall-west-b", [1, 2, 152], [2, 5, 96], WALL, { tex: "stone-block" }),
 		Box("wall-east-a", [159, 2, 60], [2, 5, 72], WALL, { tex: "stone-block" }),
@@ -78,40 +78,28 @@ function Terrain() {
 		Box("edge-east-out", [159.5, 2, 12], [1, 8, 24], null, { mode: "invisible" }),
 
 		// Main entrance.
-		...Arch("arch-main", 80, 24, 14, 7, STONE, "img.signPoopland", "z"),
-		Ball("topper-a1", [71.8, 9, 24], [2, 1, 2], "#6b4423"),
-		Ball("topper-a2", [71.8, 9.8, 24], [1.4, 0.9, 1.4], "#6b4423"),
-		Cone("topper-a3", [71.8, 10.5, 24], [0.7, 0.9, 0.7], "#6b4423"),
-		Ball("topper-b1", [88.2, 9, 24], [2, 1, 2], "#6b4423"),
-		Ball("topper-b2", [88.2, 9.8, 24], [1.4, 0.9, 1.4], "#6b4423"),
-		Cone("topper-b3", [88.2, 10.5, 24], [0.7, 0.9, 0.7], "#6b4423"),
+		...Gate("arch-main", 80, 24, 14, "z", "Poopland", -1),
 		Box("booth-a", [64, 2, 14], [4, 3.2, 4], "#d84a4a"),
 		Box("booth-a-roof", [64, 5.2, 14], [5, 0.4, 5], "#f2e6c8"),
 		Box("booth-b", [96, 2, 14], [4, 3.2, 4], "#d84a4a"),
 		Box("booth-b-roof", [96, 5.2, 14], [5, 0.4, 5], "#f2e6c8"),
 
 		// Zone gates.
-		...Arch("arch-piazza", 3, 100, 8, 6, STONE, "img.signPiazza", "x"),
+		...Gate("arch-piazza", 3, 100, 8, "x", "Piazza", 1),
 		Box("portal-piazza", [0.3, 2, 100], [0.6, 6, 8], "#20140c"),
-		...Arch("arch-quai", 40, 197, 8, 6, STONE, "img.signQuai", "z"),
+		...Gate("arch-quai", 40, 197, 8, "z", "Quai", -1),
 		Box("portal-quai", [40, 2, 199.7], [8, 6, 0.6], "#20140c"),
-		...Arch("arch-beach", 157, 100, 8, 6, STONE, "img.signBeach", "x"),
+		...Gate("arch-beach", 157, 100, 8, "x", "Beach", -1),
 		Box("portal-beach", [159.7, 2, 100], [0.6, 6, 8], "#20140c"),
-		...Arch("arch-dome", 120, 197, 8, 6, "#7a3a3a", "img.signDome", "z"),
+		...Gate("arch-dome", 120, 197, 8, "z", "Dome", -1),
 		Box("portal-dome", [120, 2, 199.7], [8, 6, 0.6], "#20140c"),
-		...Arch("arch-cave", 157, 160, 8, 6, "#7a6a2a", "img.signCave", "x"),
+		...Gate("arch-cave", 157, 160, 8, "x", "Cave", -1),
 		Box("portal-cave", [159.7, 2, 160], [0.6, 6, 8], "#20140c"),
 
-		// Castle Plopsworth looms over the north wall.
-		Box("castle-keep", [80, 2, 192], [26, 16, 12], "#8a7aa8", { tex: "stone-block" }),
-		Cyl("castle-tower-a", [66, 2, 188], [6, 22, 6], "#9a8ab8", { tex: "stone-block" }),
-		Cone("castle-roof-a", [66, 24, 188], [7, 6, 7], "#5a6ad8"),
-		Cyl("castle-tower-b", [94, 2, 188], [6, 22, 6], "#9a8ab8", { tex: "stone-block" }),
-		Cone("castle-roof-b", [94, 24, 188], [7, 6, 7], "#5a6ad8"),
-		Cyl("castle-tower-c", [80, 18, 194], [5, 14, 5], "#e8b8c8"),
-		Cone("castle-roof-c", [80, 32, 194], [6, 7, 6], "#d84a8a"),
-		Box("castle-door", [80, 2, 185.9], [5, 6, 0.3], "#2a1a2a"),
-		Sign("castle-sign", [80, 11, 185.7], [12, 2.4, 0.3], "img.signCastle", "#c8964a", "back"),
+		// Castle Plopsworth looms over the north wall: a cut-out (its painted base is 27 px above the image's
+		// bottom edge, at 0.0672 CNU per px) with a solid block behind it.
+		Flat("castle-art", [80, FLOOR - 1.8, 185.6], 72.6, "img.signCastle", 180),
+		Box("castle-keep", [80, FLOOR, 192], [54, 30, 12], null, { mode: "invisible" }),
 
 		// Central fountain (it's chocolate. Officially.)
 		Cyl("fountain-basin", [80, 2, 100], [16, 1.2, 16], "#a8a8a0", { tex: "stone-block" }),
@@ -134,7 +122,10 @@ function Terrain() {
 		Box("yard-fence-s", [38, 2, 30], [18, 1.2, 0.4], "#f2f2f2"),
 		Box("safety-mat", [46, 2.1, 38], [4, 0.08, 4], "#3aa84a"),
 		Box("safety-crate", [54, 2, 47], [3, 1.4, 3], "#f2c020", { tex: "dddCheck" }),
-		Sign("safety-sign", [46, 3.5, 63.6], [10, 2.5, 0.3], "img.signBurt", "#e8e8e8", "back"),
+		// Burt's poster is a cut-out plate (its bottom edge 79 px above the image's) on two posts.
+		Flat("safety-sign", [46, 3.11, 63.6], 4.01, "img.signBurt", 180),
+		Box("safety-post-a", [44.6, FLOOR, 63.8], [0.2, 2.4, 0.2], "#6a6a6a"),
+		Box("safety-post-b", [47.4, FLOOR, 63.8], [0.2, 2.4, 0.2], "#6a6a6a"),
 
 		// Rides (static: the engine has no moving terrain yet).
 		Torus("ferris-wheel", [135, 14, 55], [20, 0.6, 20], "#d84a4a", 10, 0.35, { rot: [90, 0, 0] }),

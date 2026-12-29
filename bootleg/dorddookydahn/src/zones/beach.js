@@ -1,6 +1,6 @@
 // Shneesshnoar Beach: sand, a pier and a giant sandcastle. Clog Crates block the castle ramp;
 // the Golden Plunger appears in its courtyard once the goons up there are gone.
-import { FLOOR, Box, Cyl, Ball, Cone, Ramp, Arch, Zone, Patches, Turds, Pads, Enclosure, Tube } from "./kit.js";
+import { FLOOR, Box, Cyl, Ball, Cone, Ramp, Gate, Zone, Patches, Turds, Pads, Enclosure, Tube } from "./kit.js";
 
 const UMBRELLAS = [[30, 30, "#e84a4a"], [60, 25, "#4ab0e8"], [95, 35, "#f2c020"], [130, 50, "#3aa84a"], [110, 85, "#e84ab0"]];
 
@@ -19,7 +19,7 @@ function Terrain() {
 		Box("edge-e", [159.5, -2, 80], [1, 30, 160], null, { mode: "invisible" }),
 		Box("edge-s", [80, -2, 0.5], [160, 30, 1], null, { mode: "invisible" }),
 		Box("edge-n", [80, -2, 152], [160, 30, 1], null, { mode: "invisible" }),
-		...Arch("arch-exit", 8, 40, 8, 6, "#c8a878", "img.signBeach", "x"),
+		...Gate("arch-exit", 8, 40, 8, "x", "Beach", -1),
 
 		// Pier out over the sea.
 		Box("pier", [120, FLOOR, 125], [5, 0.6, 50], "#8a6a4a", { tex: "wood-planks" }),

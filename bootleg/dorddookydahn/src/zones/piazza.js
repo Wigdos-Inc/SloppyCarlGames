@@ -1,5 +1,5 @@
 // Piazza Cappuccino: an Italian square. The Golden Plunger waits on the Palazzo roof (Dooky's legs needed).
-import { FLOOR, Box, Cyl, Ball, Cone, Sign, Arch, Zone, Turds, Pads, Enclosure, Tube } from "./kit.js";
+import { FLOOR, Box, Cyl, Ball, Cone, Sign, Gate, Zone, Turds, Pads, Enclosure, Tube } from "./kit.js";
 
 const HOUSE_COLORS = ["#e8a87a", "#f2d27a", "#d88a8a", "#e8c8a0", "#c8a0d8", "#e89a6a"];
 const XS = [15, 38, 61, 84, 107, 129];
@@ -30,7 +30,7 @@ function Terrain() {
 		Box("east-a", [135, FLOOR, 50], [10, 12, 64], "#e8b08a"),
 		Box("edge-e", [139.5, FLOOR, 70], [1, 20, 140], null, { mode: "invisible" }),
 		Box("edge-w", [0.5, FLOOR, 70], [1, 20, 140], null, { mode: "invisible" }),
-		...Arch("arch-exit", 11, 70, 8, 6, "#9a8a7a", "img.signPiazza", "x"),
+		...Gate("arch-exit", 11, 70, 8, "x", "Piazza", -1),
 
 		// Fountain with a very proud poop statue.
 		Cyl("fountain", [70, FLOOR, 70], [12, 1, 12], "#d8d0c0", { tex: "stone-block" }),
@@ -40,7 +40,7 @@ function Terrain() {
 		Ball("statue-2", [70, 11.8, 70], [1.4, 0.9, 1.4], "#6b4423"),
 
 		// Caffè Capochina terrace (north-west) and Pizzeria L'abizzo (south).
-		Sign("cafe-sign", [15, 7, 122.8], [12, 2.4, 0.3], "img.signCafe", "#f6efe0", "back"),
+		Sign("cafe-sign", [15, 6.6, 122.8], [4.5, 6, 0.3], "img.signCafe", "#3a2414", "back"),
 		Box("cafe-awning", [15, 6, 120], [14, 0.3, 5], "#c83a3a"),
 		Cyl("table-1", [10, FLOOR, 112], [1.6, 1.1, 1.6], "#f2f2f2"),
 		Cyl("table-2", [20, FLOOR, 112], [1.6, 1.1, 1.6], "#f2f2f2"),

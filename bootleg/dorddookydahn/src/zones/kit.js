@@ -50,27 +50,50 @@ export function Sign(id, pos, dims, imageId, color, side = "back") {
 	return Box(id, pos, dims, color, { decals: [decal] });
 }
 
-// A walk-through arch: two pillars, a beam and a sign on both faces.
-export function Arch(id, x, z, width, height, color, signId, axis = "z") {
-	const span = axis === "z" ? [width + 2, 1.2, 1.2] : [1.2, 1.2, width + 2];
-	const side = (offset) => (axis === "z" ? [x + offset, FLOOR, z] : [x, FLOOR, z + offset]);
-	const parts = [
-		Box(`${id}-pillarA`, side(-width / 2 - 0.6), [1.2, height, 1.2], color, { tex: "stone-block" }),
-		Box(`${id}-pillarB`, side(width / 2 + 0.6), [1.2, height, 1.2], color, { tex: "stone-block" }),
-		Box(`${id}-beam`, [x, FLOOR + height, z], span, "#7a4a22"),
+// A free-standing cut-out picture (an engine sprite plane, fixed in place): its transparent pixels show
+// the world behind. `width` is the whole image in CNU; the height follows the image's shape.
+export function Flat(id, pos, width, imageId, yaw = 0) {
+	return {
+		id,
+		shape: "plane",
+		dimensions: { x: width, y: width / Aspect(imageId), z: 0 },
+		position: { x: pos[0], y: pos[1], z: pos[2] },
+		rotation: { x: 0, y: yaw, z: 0 },
+		collisionShape: "none",
+		primitiveOptions: { sprite: { image: { path: Img(imageId), sourceType: "url" }, follow: "none" } },
+	};
+}
+
+// Gate art is a whole archway on a transparent 1080×607 canvas: the pillars' inner edges sit 468 px
+// apart around the centre, the painted ground is at 545 px, and the arch's underside about 300 px above it.
+const GATE_ART = { gap: 468, below: 62, pillar: 176, tall: 380, under: 300 };
+
+// A walk-through gate drawn as two cut-outs, `art` + "Front" seen from the side `facing` points to
+// (+1 or -1 along the gate's normal) and `art` + "Back" from the other. Invisible pillars and a beam
+// match the painted ones. A wall should end at the painted pillars' outer edges, so it can't hide them.
+export function Gate(id, x, z, width, axis, art, facing) {
+	const px = width / GATE_ART.gap;
+	const across = 1080 * px;
+	const at = (along, normal) => (axis === "z" ? [x + along, 0, z + normal] : [x + normal, 0, z + along]);
+	const yaw = axis === "z" ? 0 : 90;
+	const flat = (key, side) => {
+		const pos = at(0, side * 0.15);
+		pos[1] = FLOOR - GATE_ART.below * px;
+		return Flat(`${id}-${key}`, pos, across, `img.sign${art}${key === "front" ? "Front" : "Back"}`, yaw + (side > 0 ? 0 : 180));
+	};
+	const solid = (key, along, dims, y) => {
+		const pos = at(along, 0);
+		pos[1] = y;
+		return Box(`${id}-${key}`, pos, axis === "z" ? dims : [dims[2], dims[1], dims[0]], null, { mode: "invisible" });
+	};
+	const pillarAt = width / 2 + (GATE_ART.pillar * px) / 2;
+	return [
+		flat("front", facing),
+		flat("back", -facing),
+		solid("pillarA", -pillarAt, [GATE_ART.pillar * px, GATE_ART.tall * px, 1.2], FLOOR),
+		solid("pillarB", pillarAt, [GATE_ART.pillar * px, GATE_ART.tall * px, 1.2], FLOOR),
+		solid("beam", 0, [width, (GATE_ART.tall - GATE_ART.under) * px, 1.2], FLOOR + GATE_ART.under * px),
 	];
-	if (signId) {
-		const board = axis === "z" ? [width, 1.6, 0.3] : [0.3, 1.6, width];
-		const bAt = [x, FLOOR + height + 1.2, z];
-		if (axis === "z") {
-			parts.push(Sign(`${id}-signA`, [x, bAt[1], z - 0.2], board, signId, "#c8964a", "back"));
-			parts.push(Sign(`${id}-signB`, [x, bAt[1], z + 0.2], board, signId, "#c8964a", "front"));
-		} else {
-			parts.push(Sign(`${id}-signA`, bAt, board, signId, "#c8964a", "left"));
-			parts.push(Sign(`${id}-signB`, bAt, board, signId, "#c8964a", "right"));
-		}
-	}
-	return parts;
 }
 
 // A trigger volume over [x1..x2] × [z1..z2], from y upward.
