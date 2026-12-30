@@ -8,7 +8,7 @@
 // Uses NewObject.js to build model parts.
 // Uses NewTemplate.js to resolve blueprint sources.
 
-import { BuildObject, UpdateObjectWorldAabb } from "./NewObject.js";
+import { BuildObject, UpdateAabb } from "./NewObject.js";
 import { ResolveEntitySource } from "./NewTemplate.js";
 import {
 	AddVector3,
@@ -28,7 +28,7 @@ import {
 import { ComposeEulerRotations } from "../math/Matrix.js";
 import { AabbCenter, AabbHalfExtents, BoxCorners, CapsuleFromAabb, ObbFromAabb, PointsAabb, SphereFromAabb } from "../math/Geometry.js";
 import { Clamp01, Unit, UnitVector3 } from "../math/Utilities.js";
-import { Log } from "../core/meta.js";
+import { AssignFields, Log } from "../core/meta.js";
 
 // Default/Fallback model-pose turn rate. Per second.
 const defaultModelTurnRate = new Unit(450, "degrees").toRadians(true);
@@ -50,19 +50,23 @@ function GetFaceCenterOffset(dimensions, faceType) {
 
 // Check whether the model is already posed at this transform.
 function poseMatchesTransform(model, transform) {
-	return CompareVector3(model.posedTransform.position, transform.position) &&
+	return (
+		CompareVector3(model.posedTransform.position, transform.position) &&
 		CompareVector3(model.posedTransform.rotation, transform.rotation) &&
-		CompareVector3(model.posedTransform.scale, transform.scale);
+		CompareVector3(model.posedTransform.scale, transform.scale)
+	);
 }
 
 // Check whether only the position changed. Then the pose can be shifted instead of rebuilt.
 function poseOrientationMatches(model, transform) {
-	return CompareVector3(model.posedTransform.rotation, transform.rotation) &&
-		CompareVector3(model.posedTransform.scale, transform.scale);
+	return (
+		CompareVector3(model.posedTransform.rotation, transform.rotation) &&
+		CompareVector3(model.posedTransform.scale, transform.scale)
+	);
 }
 
 function ComposeTransform(parentTransform, localTransform) {
-	const localPosition = localTransform.position.clone();
+	const localPosition   = localTransform.position.clone();
 	const rotatedChildPos = RotateByEuler(localPosition, parentTransform.rotation);
 	return {
 		position: localPosition.set(AddVector3(parentTransform.position, rotatedChildPos)),
@@ -82,8 +86,7 @@ function resolveInitialMovementProgress(movement, currentPosition) {
 	if (lengthSq <= 1e-8) return 0;
 
 	const p = SubtractVector3(currentPosition, movement.start);
-	const projection = DotVector3(p, d) / lengthSq;
-	return Clamp01(projection);
+	return Clamp01(DotVector3(p, d) / lengthSq);
 }
 
 // Move start and end from surface-local to world space, measured from the surface's top.
@@ -100,7 +103,6 @@ function normalizeMovement(movement, surface) {
 
 // A cache to share part geometry between entities of the same blueprint.
 const partGeometry = new Map();
-
 const ClearPartGeometry = () => partGeometry.clear();
 
 function buildPart(source, textureScale, faceTextureStore, blueprintKey) {
@@ -109,29 +111,25 @@ function buildPart(source, textureScale, faceTextureStore, blueprintKey) {
 	const mesh = BuildObject(
 		{
 			id, shape, dimensions,
-			position        : new UnitVector3(0, 0, 0, "cnu"),
-			rotation        : new UnitVector3(0, 0, 0, "radians"),
-			scale           : ToVector3(1),
+			position: new UnitVector3(0, 0, 0, "cnu"),
+			rotation: new UnitVector3(0, 0, 0, "radians"),
+			scale   : ToVector3(1),
 			pivot, primitiveOptions, texture, detail,
-			role            : "entity-part",
-			collisionShape  : "none",
+			role          : "entity-part",
+			collisionShape: "none",
 			particle, textureScale, faceTextureStore,
-			geometry        : partGeometry.get(geometryKey) ?? null,
+			geometry: partGeometry.get(geometryKey) ?? null,
 		}
-	).mesh;
+	);
 	partGeometry.set(geometryKey, mesh.geometry);
 
-	const { anchorPoint, attachmentPoint, addsToBounds } = source
+	const { anchorPoint, attachmentPoint, addsToBounds, localPosition: position, localRotation: rotation, localScale: scale } = source;
 	return {
-		id             : mesh.id,
-		label          : source.label || null,
+		id   : mesh.id,
+		label: source.label || null,
 		parentId, anchorPoint, attachmentPoint, addsToBounds, children: [],
-		localTransform: {
-			position: source.localPosition.clone(),
-			rotation: source.localRotation.clone(),
-			scale   : CloneVector3(source.localScale),
-		},
-		dimensions: source.dimensions.clone(),
+		localTransform: CloneTransform({ position, rotation, scale }),
+		dimensions     : source.dimensions.clone(),
 		builtDimensions: source.dimensions.clone(),
 		mesh,
 	};
@@ -140,28 +138,29 @@ function buildPart(source, textureScale, faceTextureStore, blueprintKey) {
 /* === MODEL BUILDING === */
 
 function buildModel(entityDefinition, surfaceMap, textureScale, faceTextureStore) {
-	const rtScale = entityDefinition.model.rootTransform.scale;
+	const { parts, spawnSurfaceId } = entityDefinition.model;
+	const rootTransform = CloneTransform(entityDefinition.model.rootTransform);
 
 	// Build all parts while sharing geometry between entities of the same blueprint.
 	const blueprintKey = entityDefinition.blueprintId ?? entityDefinition.id;
-	const parts = entityDefinition.model.parts.map((part) => buildPart(part, textureScale, faceTextureStore, blueprintKey));
+	const modelParts = parts.map((part) => buildPart(part, textureScale, faceTextureStore, blueprintKey));
 
 	// Index every part before linking children, letting parts be listed in any order.
 	const index = {};
-	parts.forEach((part) => index[part.id] = part);
-	parts.forEach((part) => { 
+	modelParts.forEach((part) => index[part.id] = part);
+	modelParts.forEach((part) => { 
 		if (part.parentId !== "root") index[part.parentId].children.push(part.id) 
 	});
 
 	// Collect the root parts.
-	const rootPartIds = parts.filter((p) => p.parentId === "root").map((p) => p.id);
+	const rootPartIds = modelParts.filter((p) => p.parentId === "root").map((p) => p.id);
 
 	// Place each root part relative to the model's origin.
 	for (const rootPartId of rootPartIds) {
 		const rootPart = index[rootPartId];
 
 		// Store the scaled size for placing children on this part.
-		const combinedScale = MultiplyVector3(rtScale, rootPart.localTransform.scale);
+		const combinedScale = MultiplyVector3(rootTransform.scale, rootPart.localTransform.scale);
 		rootPart.localTransform.position.y += rootPart.dimensions.y * combinedScale.y * 0.5;
 		rootPart.builtDimensions.set(MultiplyVector3(rootPart.dimensions, combinedScale));
 	}
@@ -177,7 +176,7 @@ function buildModel(entityDefinition, surfaceMap, textureScale, faceTextureStore
 		processed.add(partId);
 
 		const part          = index[partId];
-		const combinedScale = MultiplyVector3(rtScale, part.localTransform.scale);
+		const combinedScale = MultiplyVector3(rootTransform.scale, part.localTransform.scale);
 
 		// Find the attachment point on the parent and the part's own anchor point (scaled & rotated).
 		const attachOffset        = GetFaceCenterOffset(index[part.parentId].builtDimensions, part.attachmentPoint);
@@ -195,37 +194,33 @@ function buildModel(entityDefinition, surfaceMap, textureScale, faceTextureStore
 	}
 
 	// Resolve spawn surface.
-	const surfaceOrigin = getSurfaceOrigin(surfaceMap[entityDefinition.model.spawnSurfaceId]);
+	const surfaceOrigin = getSurfaceOrigin(surfaceMap[spawnSurfaceId]);
 
 	// Assemble & pose the model, placing its root on the spawn surface.
+	rootTransform.position.add(surfaceOrigin);
 	const model = {
-		rootTransform: {
-			position: entityDefinition.model.rootTransform.position.clone().add(surfaceOrigin),
-			rotation: entityDefinition.model.rootTransform.rotation,
-			scale   : rtScale,
-			pivot   : entityDefinition.model.rootTransform.pivot,
-		},
-		spawnSurfaceId : entityDefinition.model.spawnSurfaceId,
+		rootTransform, spawnSurfaceId,
 		surfacePosition: surfaceOrigin,
-		parts, index,
+		parts          : modelParts, 
+		index,
 		roots: rootPartIds,
 	};
 	applyModelPose(model, true);
 
 	// Ground the model by its collision box (no collidable parts = use full box instead).
 	const colliding = collidingParts(model);
-	model.rootTransform.position.y += model.rootTransform.position.y - computeEntityAabb(colliding.length > 0 ? colliding : parts).min.y;
+	model.rootTransform.position.y += model.rootTransform.position.y - computeEntityAabb(colliding.length > 0 ? colliding : modelParts).min.y;
 
 	// Snapshot default pose for future reference.
 	model.defaultPose = {
 		rootTransform: CloneTransform(model.rootTransform),
-		parts: parts.map((part) => ({
+		parts: modelParts.map((part) => ({
 			id            : part.id,
 			localTransform: CloneTransform(part.localTransform),
 		})),
 	};
 
-	return { model };
+	return model;
 }
 
 /* === RUNTIME POSE APPLICATION === */
@@ -241,7 +236,7 @@ function applyModelPose(model, fitBoxes) {
 		part.mesh.transform.scale = worldTransform.scale;
 
 		// Use a rough box for visual-only parts to skip fitting every vertex.
-		if (fitBoxes) UpdateObjectWorldAabb(part.mesh, part.addsToBounds === false);
+		if (fitBoxes) UpdateAabb(part.mesh, part.addsToBounds === false);
 
 		part.children.forEach((childId) => applyPart(childId, worldTransform));
 	};
@@ -435,7 +430,6 @@ function computeDetailedBoundsForEntity(entityType, aabb, model, collisionOverri
 		hitbox = entityType === "player" ? { shape, bounds: computeScaledBounds(bounds, 1.1) } : { shape, bounds };
 	}
 
-
 	// Resolve "auto" to a sphere or capsule.
 	const shape  = resolvePhysicsShape(collisionOverride.physics, aabb);
 	const bounds = buildBoundsForShape(shape, aabb, model);
@@ -482,9 +476,7 @@ function NewInputFrame() {
 		lastUp        : CloneVector3(WORLD_NORMALS.Up),
 		lastKeys      : { forward: 0, right: 0 },
 		lastControl   : "free",
-		remapPending  : false,
-		holding       : false,
-		locked        : false,
+		...AssignFields(false, "remapPending", "holding", "locked"),
 		lockAngle     : new Unit(0, "radians"),
 		lockSign      : 1,
 		lockThrottle  : 0,
@@ -496,7 +488,7 @@ function BuildEntity(definition, surfaceMap, textureScale, faceTextureStore) {
 
 	// Place the movement path relative to the spawn surface.
 	const movement  = normalizeMovement(definition.movement, surfaceMap[definition.model.spawnSurfaceId]);
-	const model     = buildModel(definition, surfaceMap, textureScale, faceTextureStore).model;
+	const model     = buildModel(definition, surfaceMap, textureScale, faceTextureStore);
 	const rootTrans = model.rootTransform;
 	const initialMovementProgress = resolveInitialMovementProgress(movement, rootTrans.position);
 
@@ -547,21 +539,18 @@ function BuildEntity(definition, surfaceMap, textureScale, faceTextureStore) {
 				position       : rootTrans.position.clone(),
 				rotation       : rootTrans.rotation.clone(),
 				collisionKey   : "",
+				squeezed       : false,
 				groundSurfaceId: null,
 				resting        : false,
 			},
 			collision    : rest.collision === null ? null : {
 				rest            : rest.collision,
 				simRadiusPadding: new Unit(8, "cnu"),
-				aabb            : null,
-				simRadiusAabb   : null,
-				physics         : null,
-				hurtbox         : null,
-				hitbox          : null,
+				...AssignFields(null, "aabb", "simRadiusAabb", "physics", "hurtbox", "hitbox")
 			},
 		},
-		action         : "Idle",
-		modelTurnRate  : {
+		action       : "Idle",
+		modelTurnRate: {
 			air  : defaultModelTurnRate.clone(),
 			water: defaultModelTurnRate.clone()
 		},
@@ -569,7 +558,7 @@ function BuildEntity(definition, surfaceMap, textureScale, faceTextureStore) {
 		inputFrame: NewInputFrame(),
 		model,
 		fullAabb    : null,
-		performance : { physics: true, rendering: true, animatedTexture: true, collision: false },
+		performance : { ...AssignFields(true, "physics", "rendering", "animatedTexture"), collision: false },
 		animations, particle: null, fitsParts,
 		display     : { showsThroughWalls, animationRuntime: null },
 		pathfinding : {
@@ -593,7 +582,7 @@ function BuildEntity(definition, surfaceMap, textureScale, faceTextureStore) {
 	}
 
 	assignEntityBounds(entity);
-	return { entity };
+	return entity;
 }
 
 // Place the different bounds layers at the entity's transform.

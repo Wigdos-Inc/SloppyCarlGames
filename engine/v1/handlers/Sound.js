@@ -9,6 +9,7 @@ import { CONFIG } from "../core/config.js";
 import { ValidateAudioPayload } from "../core/validate.js";
 import { Log } from "../core/meta.js";
 import { Clamp01 } from "../math/Utilities.js";
+import { UIElement } from "../builder/NewUI.js";
 
 /* === STATE === */
 // Active music tracking.
@@ -71,7 +72,7 @@ function stopTrackedAudio(item, logLabel) {
 /* === ONE-SHOT AUDIO === */
 // Shared one-shot playback for SFX and voice.
 
-function PlayAudio(src, options, channel = "Sfx") {
+function playOneShot(channel, src, options) {
 	const audioPayload = ValidateAudioPayload({ src, options });
 	if (audioPayload === null) return Promise.resolve();
 
@@ -97,10 +98,29 @@ function PlayAudio(src, options, channel = "Sfx") {
 	});
 }
 
+// Stop one-shots on a channel by id or src.
+function stopOneShot(channel, idOrSrc) {
+	const state = oneShotChannels[channel];
+	const matches = (item) => item.id === idOrSrc || item.src === idOrSrc;
+
+	state.active.filter(matches).forEach((item) => stopTrackedAudio(item, state.logLabel));
+	for (let index = state.active.length - 1; index >= 0; index--) if (matches(state.active[index])) state.active.splice(index, 1);
+}
+
+const Sfx = {
+	Play: (src, options) => playOneShot("Sfx", src, options),
+	Stop: (idOrSrc)      => stopOneShot("Sfx", idOrSrc),
+};
+
+const Voice = {
+	Play: (src, options) => playOneShot("Voice", src, options),
+	Stop: (idOrSrc)      => stopOneShot("Voice", idOrSrc),
+};
+
 /* === MUSIC === */
 // Persistent music playback with track swapping.
 
-function PlayMusic(trackName, src, options) {
+function playMusic(trackName, src, options) {
 	const audioPayload = ValidateAudioPayload({ name: trackName, src, options });
 	if (audioPayload === null) return;
 	if (activeMusic.name === audioPayload.name && activeMusic.audio) return;
@@ -119,7 +139,7 @@ function PlayMusic(trackName, src, options) {
 	activeMusic.options = audioPayload;
 }
 
-function PauseMusic() {
+function pauseMusic() {
 	// Pause only when a track is active.
 	if (!activeMusic.audio || activeMusic.audio.paused) return;
 
@@ -127,7 +147,7 @@ function PauseMusic() {
 	activeMusic.audio.pause();
 }
 
-function ResumeMusic() {
+function resumeMusic() {
 	// Resume only when a track is paused.
 	if (!activeMusic.audio || !activeMusic.audio.paused) return;
 
@@ -135,7 +155,7 @@ function ResumeMusic() {
 	activeMusic.audio.play();
 }
 
-function StopMusic() {
+function stopMusic() {
 	// Stop and clear active music.
 	if (!activeMusic.audio) return;
 
@@ -148,29 +168,19 @@ function StopMusic() {
 	activeMusic.options = null;
 }
 
-function StopSfx(idOrSrc) {
-	const activeSfx = oneShotChannels.Sfx.active;
+const Music = {
+	Play  : playMusic,
+	Pause : pauseMusic,
+	Resume: resumeMusic,
+	Stop  : stopMusic,
+};
 
-	// Bail when there are no active SFX.
-	if (activeSfx.length === 0) return;
+/* === ALL CHANNELS === */
+// Controls that span music, SFX and voice.
 
-	// Match targets by id or src.
-	const targets = activeSfx.filter((item) => {
-		return !idOrSrc ? false : item.id === idOrSrc || item.src === idOrSrc;
-	});
-
-	if (!idOrSrc) return;
-
-	targets.forEach((item) => stopTrackedAudio(item, "sfx"));
-
-	for (let index = activeSfx.length - 1; index >= 0; index--) {
-		if (activeSfx[index].id === idOrSrc || activeSfx[index].src === idOrSrc) activeSfx.splice(index, 1);
-	}
-}
-
-function StopAllAudio() {
-	// Stop music first, then clear active one-shots.
-	StopMusic();
+function StopAll() {
+	// Stop music and clear active one-shots.
+	stopMusic();
 	if (oneShotChannels.Sfx.active.length === 0 && oneShotChannels.Voice.active.length === 0) return;
 
 	oneShotChannels.Sfx.active.forEach((item) => stopTrackedAudio(item, "sfx"));
@@ -180,27 +190,18 @@ function StopAllAudio() {
 	oneShotChannels.Voice.active.length = 0;
 }
 
-function UpdateActiveAudioVolumes() {
+function ApplyVolume() {
 	// Refresh volumes for any currently playing audio.
 	if (activeMusic.audio) configureAudio(activeMusic.audio, activeMusic.options, "Music");
 
 	oneShotChannels.Sfx.active.forEach((item) => configureAudio(item.audio, item.options, "Sfx"));
 	oneShotChannels.Voice.active.forEach((item) => configureAudio(item.audio, item.options, "Voice"));
 
-	const cutsceneVideo = document.getElementById("engine-intro-video") ?? null;
+	const cutsceneVideo = UIElement.get("engine-intro-video").element ?? null;
 	if (cutsceneVideo) cutsceneVideo.volume = Clamp01(resolveVolume("Cutscene", null));
 }
 
 /* === EXPORTS === */
 // Public audio controls for engine modules.
 
-export {
-	PlayAudio,
-	PlayMusic,
-	PauseMusic,
-	ResumeMusic,
-	StopMusic,
-	StopSfx,
-	StopAllAudio,
-	UpdateActiveAudioVolumes,
-};
+export { Sfx, Voice, Music, StopAll, ApplyVolume };

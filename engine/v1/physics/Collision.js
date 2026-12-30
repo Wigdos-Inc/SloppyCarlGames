@@ -1,12 +1,10 @@
-// Three-layer collision system: physics / hurtbox / hitbox.
-// Physics layer resolves geometry (swept detection + slide).
-// Hurtbox/Hitbox layers resolve combat overlaps (static tests, no geometry resolution).
+// Three-layer collision system: physics / hurtbox / hitbox
 
-// Used by physics/Master.js to run the collision stage.
-// Used by handlers/game/Performance.js to gather each entity's candidates.
-// Used by handlers/game/Enemy.js to detect combat overlaps.
-// Used by camera/Master.js to gather camera blockers and check them against voids.
-// Used by builder/subProcesses/Chunks.js to leave out triangles inside voids.
+// Used by physics/Master.js to run the collision stage
+// Used by handlers/game/Performance.js to gather each entity's candidates
+// Used by handlers/game/Enemy.js to detect combat overlaps
+// Used by camera/Modes.js to gather camera blockers and check them against voids
+// Used by builder/subProcesses/Chunks.js to leave out triangles inside voids
 
 import { CONFIG } from "../core/config.js";
 import { EPSILON } from "../core/meta.js";
@@ -297,6 +295,7 @@ function IsCutByVoid(supportPt, candidateId, voids) {
 // Fill a pooled solid result. pushDepth is how far to push the body back out, and swept hits use 0.
 function fillSolidResult(candidate, tEntry, contact, pushDepth) {
 	const item      = poolPush(solidResultPool);
+	item.target     = candidate;
 	item.tEntry     = tEntry;
 	item.normal     = contact.normal;
 	item.pushDepth  = pushDepth;

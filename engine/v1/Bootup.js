@@ -9,26 +9,22 @@
 // Core initialization and logging.
 
 import { Initialize } from "./core/ini.js";
-import { Cache, Cursor, Log, SendEvent, SetEngineInitialized } from "./core/meta.js";
+import { Cache, Cursor, JailbreakField, Log, SendEvent, SetEngineInitialized } from "./core/meta.js";
 import { CONFIG } from "./core/config.js";
 import { FadeElement, RemoveRoot, SetElementStyle, SetElementText } from "./handlers/Render.js";
 import { CreateUI } from "./handlers/UI.js";
 import { Controls } from "./handlers/Controls.js";
-import { PlayEngineCutscene, PlayRenderedCutscene } from "./handlers/Cutscene.js";
+import { Play } from "./handlers/Cutscene.js";
 import { ApplySplashScreenSequence, AcceptSplashPayload } from "./handlers/menu/Splash.js";
 
 /* === STARTUP === */
 // Runs the boot sequence and exposes the public API.
 
-const introCutscene = {
-  requested: false,
-  type: null,
-  payload: null,
-};
+const introCutscene = { requested: false, type: null, payload: null };
 const startupTextID = "engine-startup-text";
 
 function clearIntroCinematicBuffer() {
-  introCutscene.type = null;
+  introCutscene.type    = null;
   introCutscene.payload = null;
 }
 
@@ -59,69 +55,72 @@ function waitForUserStart() {
   let started = false;
 
   const startupOverlayStyles = {
-    position: "fixed",
-    inset: "0",
-    background: "black",
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
+    position      : "fixed",
+    inset         : "0",
+    background    : "black",
+    display       : "flex",
+    flexDirection : "column",
+    alignItems    : "center",
     justifyContent: "center",
-    gap: "24px",
-    zIndex: "9999",
-    opacity: "1",
+    gap           : "24px",
+    zIndex        : "9999",
+    opacity       : "1",
   };
 
   const startupTextStyles = {
-    color: "white",
+    color     : "white",
     fontFamily: "Arial, sans-serif",
-    fontSize: "20px",
-    textAlign: "center",
+    fontSize  : "20px",
+    textAlign : "center",
   };
 
   const startupImageStyles = {
-    maxWidth: "60vw",
+    maxWidth : "60vw",
     maxHeight: "60vh",
-    opacity: "0",
+    opacity  : "0",
   };
 
   CreateUI({
-    screenId: "EngineStartup",
-    rootId: "engine-startup-overlay",
+    screenId  : "EngineStartup",
+    rootId    : "engine-startup-overlay",
     rootStyles: startupOverlayStyles,
     stylesheet: null,
-    elements: [
+    elements  : [
       {
-        type: "img",
-        id: "engine-splash-image",
+        type      : "img",
+        id        : "engine-splash-image",
         attributes: {},
-        styles: startupImageStyles,
-        events: {},
-        on: {},
-        children: [],
+        styles    : startupImageStyles,
+        events    : {},
+        on        : {},
+        children  : [],
       },
       {
-        type: "div",
-        id: startupTextID,
-        text: "Click or press any key to start game",
+        type      : "div",
+        id        : startupTextID,
+        text      : "Click or press any key to start game",
         attributes: {},
-        styles: startupTextStyles,
-        events: {},
-        on: {},
-        children: [],
+        styles    : startupTextStyles,
+        events    : {},
+        on        : {},
+        children  : [],
       },
     ],
   });
 
   // Open the splash payload acceptance window and notify the game.
   AcceptSplashPayload();
-  setTimeout(() => SendEvent("SPLASH_REQUEST", {}), 5);
+  setTimeout(() => SendEvent("SPLASH_REQUEST"), 5);
 
   const onStart = () => {
     if (started) return;
+
     started = true;
     controls.clear();
+
     SetElementText(startupTextID, "");
     SetElementStyle(startupTextID, { display: "none" });
+
     void runStartupSequence();
   };
 
@@ -144,8 +143,7 @@ async function runStartupSequence() {
     },
   });
 
-  const requestedType = introCutscene.type;
-  const requestedPayload = introCutscene.payload;
+  const requestedType = introCutscene.type, requestedPayload = introCutscene.payload;
   introCutscene.requested = false;
   clearIntroCinematicBuffer();
 
@@ -153,8 +151,7 @@ async function runStartupSequence() {
 
   if (CONFIG.Debug.Skip.Intro !== true && requestedPayload !== null) {
     const options = { rootId: overlayId, videoId: "engine-intro-video" };
-    if (requestedType === "rendered") await PlayRenderedCutscene(requestedPayload, options);
-    else await PlayEngineCutscene(requestedPayload, options);
+    await Play(requestedPayload, requestedType, options);
   }
 
   SetEngineInitialized();
@@ -226,12 +223,7 @@ export function StartEngine() {
   Object.freeze(ENGINE);
 
   // Globalize the API
-  Object.defineProperty(globalThis, "ENGINE", { 
-    get: () => ENGINE,
-    set: () => Log("ENGINE", "The ENGINE API is read-only.", "error", "Meta"), 
-    configurable: false ,
-    enumerable: true
-  });
+  JailbreakField(globalThis, "ENGINE", () => ENGINE, () => Log("ENGINE", "The ENGINE API is read-only.", "error", "Meta"), false);
 
   Log("ENGINE", `Completed bootup of CarlNet Engine v${ENGINE.Meta.Version}.`, "log", "Startup");
   Log("ENGINE", "'ENGINE' API is now globally accessible.", "log", "Startup");

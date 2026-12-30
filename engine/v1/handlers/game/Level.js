@@ -1,28 +1,28 @@
 // Runs a level from build to clear, updating its scene each frame.
 
-// Used by core/ini.js to run the game's levels.
-// Used by handlers/Controls.js to read and pause the level.
-// Used by handlers/game/Simulator.js to build, spawn into and clear its scene.
-// Uses core/validate.js to check the game's level and particle data.
-// Uses builder/NewLevel.js to build the level world.
-// Uses builder/NewEntity.js, NewObstacle.js, NewTerrain.js and NewObject.js for runtime spawning.
-// Uses builder/NewParticles.js for particle requests and reseeding.
-// Uses builder/NewTexture.js to prepare textures for the level and what spawns into it.
-// Uses builder/subProcesses/Occlusion.js to build blockers for spawned terrain.
-// Uses builder/subProcesses/Chunks.js to add and remove the collision chunks.
-// Uses builder/templates/Instance.js to drop the level's game templates when it clears.
-// Uses camera/Master.js, player/Master.js and physics/Master.js to run their systems each frame.
-// Uses handlers/Render.js to draw the level each frame.
-// Uses handlers/UI.js to show the frame counter.
-// Uses handlers/game/Performance.js to prepare reusable data each frame.
-// Uses handlers/game/Enemy.js and Collectible.js to handle what the player touches.
-// Uses handlers/game/Animation.js and Texture.js to run animations.
+// Used by core/ini.js to expose level-functions to the game
+// Used by handlers/Controls.js to read and pause the level
+// Used by handlers/game/Simulator.js to build, spawn into and clear its scene
+// Uses core/validate.js to check the game's level and particle data
+// Uses builder/NewLevel.js to build the level world
+// Uses builder/NewEntity.js, NewObstacle.js, NewTerrain.js and NewObject.js for runtime spawning
+// Uses builder/NewParticles.js for particle requests and reseeding
+// Uses builder/NewTexture.js to prepare textures for the level and what spawns into it
+// Uses builder/subProcesses/Occlusion.js to build blockers for spawned terrain
+// Uses builder/subProcesses/Chunks.js to add and remove the collision chunks
+// Uses builder/templates/Instance.js to drop the level's game templates when it clears
+// Uses camera/Master.js, player/Master.js and physics/Master.js to run their systems each frame
+// Uses handlers/Render.js to draw the level each frame
+// Uses handlers/UI.js to show the frame counter
+// Uses handlers/game/Performance.js to prepare reusable data each frame
+// Uses handlers/game/Enemy.js and Collectible.js to handle what the player touches
+// Uses handlers/game/Animation.js and Texture.js to run animations
 
 import { BuildLevel, RefreshDebugBoundingBoxes } from "../../builder/NewLevel.js";
 import { ClearGameTemplates } from "../../builder/templates/Instance.js";
-import { RenderLevel, RemoveRoot, ClearLevelRenderer, SetElementText } from "../Render.js";
+import { RenderLevel, FadeBlockers, RemoveRoot, ClearLevelRenderer, SetElementText } from "../Render.js";
 import { CreateUI } from "../UI.js";
-import { Cache, Log, PushToSession, RequestPointerLock, SendEvent, SESSION_KEYS, ENTITY_TYPES, ReleasePointerLock, IsPointerLocked } from "../../core/meta.js";
+import { Cache, Log, Pointer, SendEvent, STORAGE, ENTITY_TYPES, AssignFields } from "../../core/meta.js";
 import { CONFIG, PERFORMANCE_SCALING } from "../../core/config.js";
 import { InitializeCameraState, PrepareCamera, UpdateCamera } from "../../camera/Master.js";
 import { Vector3Distance, LerpVector3, CloneVector3 } from "../../math/Vector3.js";
@@ -52,21 +52,14 @@ const levelRuntimeState = {
 };
 
 const levelLoop = {
-	active          : false,
-	paused          : false,
+	...AssignFields(false, "active", "paused", "uncapped", "counterShown"),
+	...AssignFields(0, "lastFrameTime", "accumulator", "cappedStreak", "counterRenders", "counterStart"),
 	animationFrameId: null,
-	lastFrameTime   : 0,
-	accumulator     : 0,
 	fixedTimeStep   : 1000 / 60,
-	uncapped        : false,
-	cappedStreak    : 0,
 	recentFrames    : [],
-	counterShown    : false,
-	counterRenders  : 0,
-	counterStart    : 0,
 };
 
-// Consecutive capped frames before the warning escalates to an error.
+// Consecutive capped frames before a warning escalates to an error
 const sustainedCapFrames = 10;
 
 const frameCounterRootId = "engine-frame-counter";
@@ -74,7 +67,7 @@ const frameCounterRootId = "engine-frame-counter";
 
 function cacheLevelPayload(payload) {
 	Cache.Level.lastPayload = payload;
-	PushToSession(SESSION_KEYS.Cache, Cache);
+	STORAGE.Session.set(STORAGE.Keys.Cache, Cache);
 	return payload;
 }
 
@@ -82,19 +75,19 @@ function buildIncomingPayloadSummary(payload) {
 	const count = (key) => payload.entityBlueprints[key].length;
 	return [
 		"Engine received level payload:",
-		`- LevelId: ${payload.meta.levelId}`,
-		`- StageId: ${payload.meta.stageId}`,
-		`- World: ${payload.world.dimensions.x}x${payload.world.dimensions.z}x${payload.world.dimensions.y}`,
-		`- TerrainObjects: ${payload.terrain.objects.length}`,
-		`- TerrainTriggers: ${payload.terrain.triggers.length}`,
-		`- Obstacles: ${payload.obstacles.length}`,
+		`- LevelId            : ${payload.meta.levelId}`,
+		`- StageId            : ${payload.meta.stageId}`,
+		`- World              : ${payload.world.dimensions.x}x${payload.world.dimensions.z}x${payload.world.dimensions.y}`,
+		`- TerrainObjects     : ${payload.terrain.objects.length}`,
+		`- TerrainTriggers    : ${payload.terrain.triggers.length}`,
+		`- Obstacles          : ${payload.obstacles.length}`,
 		`- Entities(overrides): ${payload.entities.length}`,
 		`
 			- BlueprintCounts: 
-				- Enemies: ${count("enemies")}
-				- Npcs: ${count("npcs")}
+				- Enemies     : ${count("enemies")}
+				- Npcs        : ${count("npcs")}
 				- Collectibles: ${count("collectibles")}
-				- Projectiles: ${count("projectiles")}
+				- Projectiles : ${count("projectiles")}
 			`,
 	].join("\n");
 }
@@ -138,11 +131,11 @@ function syncEntityMeshes(sceneGraph) {
 
 function showFrameCounter() {
 	CreateUI({
-		screenId: "FrameCounter",
-		rootId: frameCounterRootId,
+		screenId  : "FrameCounter",
+		rootId    : frameCounterRootId,
 		stylesheet: null,
 		rootStyles: {
-			position: "fixed", top: "12px", right: "12px", zIndex: "10", pointerEvents: "none",
+			position  : "fixed", top: "12px", right: "12px", zIndex: "10", pointerEvents: "none",
 			background: "rgba(0,0,0,0.55)", color: "#e8eaf0", padding: "4px 10px", borderRadius: "6px",
 			fontFamily: "monospace", fontSize: "13px",
 		},
@@ -156,41 +149,39 @@ function updateFrameCounter(now) {
 	if (elapsed < 500) return;
 
 	if (CONFIG.Performance.FrameCounter !== levelLoop.counterShown) {
-		if (CONFIG.Performance.FrameCounter) showFrameCounter();
-		else RemoveRoot(frameCounterRootId);
+		CONFIG.Performance.FrameCounter ? showFrameCounter() : RemoveRoot(frameCounterRootId);
 		levelLoop.counterShown = CONFIG.Performance.FrameCounter;
 	}
 	if (levelLoop.counterShown) SetElementText("frame-counter-text", `FPS: ${Math.round(levelLoop.counterRenders * 1000 / elapsed)}`);
 
 	levelLoop.counterRenders = 0;
-	levelLoop.counterStart = now;
+	levelLoop.counterStart   = now;
 }
 
 function onPointerLockChange() {
 	if (!levelLoop.active) return;
-	if (document.pointerLockElement) ResumeLevelLoop();
-	else PauseLevelLoop();
+	Pointer.IsLocked() ? Resume() : Pause();
 }
 
 function StartLevelLoop() {
 	if (levelLoop.active) return;
 
-	levelLoop.active = true;
-	levelLoop.paused = false;
-	levelLoop.lastFrameTime = performance.now();
-	levelLoop.accumulator = 0;
-	levelLoop.cappedStreak = 0;
-	levelLoop.recentFrames = [];
-	levelLoop.uncapped = CONFIG.Performance.FrameRate === Infinity;
-	levelLoop.fixedTimeStep = 1000 / (levelLoop.uncapped ? PERFORMANCE_SCALING.Loop.UncappedSimRate : CONFIG.Performance.FrameRate);
+	levelLoop.active         = true;
+	levelLoop.paused         = false;
+	levelLoop.lastFrameTime  = performance.now();
+	levelLoop.accumulator    = 0;
+	levelLoop.cappedStreak   = 0;
+	levelLoop.recentFrames   = [];
+	levelLoop.uncapped       = CONFIG.Performance.FrameRate === Infinity;
+	levelLoop.fixedTimeStep  = 1000 / (levelLoop.uncapped ? PERFORMANCE_SCALING.Loop.UncappedSimRate : CONFIG.Performance.FrameRate);
 	levelLoop.counterRenders = 0;
-	levelLoop.counterStart = levelLoop.lastFrameTime;
+	levelLoop.counterStart   = levelLoop.lastFrameTime;
 	document.addEventListener("pointerlockchange", onPointerLockChange);
 
 	const frame = () => {
 		if (!levelLoop.active) return;
 
-		const now = performance.now();
+		const now       = performance.now();
 		const frameTime = now - levelLoop.lastFrameTime;
 		levelLoop.lastFrameTime = now;
 
@@ -210,7 +201,7 @@ function StartLevelLoop() {
 			const maxSubsteps = PERFORMANCE_SCALING.Loop.MaxSubsteps;
 			let steps = 0;
 			while (levelLoop.accumulator >= levelLoop.fixedTimeStep && steps < maxSubsteps) {
-				Update(levelLoop.fixedTimeStep);
+				update(levelLoop.fixedTimeStep);
 				levelLoop.accumulator -= levelLoop.fixedTimeStep;
 				steps++;
 			}
@@ -250,7 +241,7 @@ function StartLevelLoop() {
 function StopLevelLoop() {
 	if (levelLoop.active) {
 		Log("ENGINE", "Level loop stopped.", "log", "Level");
-		SendEvent("LEVEL_STOPPED", {});
+		SendEvent("LEVEL_STOPPED");
 	}
 
 	levelLoop.active = false;
@@ -265,7 +256,7 @@ function StopLevelLoop() {
 	}
 }
 
-function ClearLevel(clearCache = true) {
+function Clear(clearCache = true) {
 	StopLevelLoop();
 	ClearLevelRenderer(levelRuntimeState.renderOptions.rootId);
 	RemoveRoot(levelRuntimeState.renderOptions.rootId);
@@ -273,30 +264,30 @@ function ClearLevel(clearCache = true) {
 	ClearGameTemplates();
 	if (clearCache) {
 		Cache.Level.lastPayload = null;
-		PushToSession(SESSION_KEYS.Cache, Cache);
+		STORAGE.Session.set(STORAGE.Keys.Cache, Cache);
 	}
 	Log("ENGINE", "Level cleared.", "log", "Level");
 }
 
-function PauseLevelLoop() {
+function Pause() {
 	if (levelLoop.paused || IsSimulatorActive()) return;
 
-	ReleasePointerLock()
+	Pointer.ReleaseLock()
 	levelLoop.paused = true;
-	SendEvent("LEVEL_PAUSED", {});
+	SendEvent("LEVEL_PAUSED");
 }
 
-function ResumeLevelLoop(triggeredByEscape = false) {
+function Resume(triggeredByEscape = false) {
 	if (!levelLoop.paused || IsSimulatorActive()) return;
-	if (!triggeredByEscape) RequestPointerLock();
+	if (!triggeredByEscape) Pointer.RequestLock();
 
 	levelLoop.paused = false;
 	UpdateInputEventTypes({ payloadType: "level" });
-	SendEvent("LEVEL_RESUMED", {});
+	SendEvent("LEVEL_RESUMED");
 
 	// Escape-denied (or otherwise missed) lock requests are picked up on the next user input instead.
 	function fallbackPointerLock() {
-		if (!IsPointerLocked()) RequestPointerLock();
+		if (!Pointer.IsLocked()) Pointer.RequestLock();
 		document.removeEventListener("pointerdown", fallbackPointerLock);
 		document.removeEventListener("keydown", fallbackPointerLock);
 	}
@@ -304,12 +295,12 @@ function ResumeLevelLoop(triggeredByEscape = false) {
 	document.addEventListener("keydown", fallbackPointerLock);
 }
 
-const ToggleLevelLoopPause = (triggeredByEscape = false) => levelLoop.paused ? ResumeLevelLoop(triggeredByEscape) : PauseLevelLoop();
+const ToggleLevelLoopPause = (triggeredByEscape = false) => levelLoop.paused ? Resume(triggeredByEscape) : Pause();
 
-async function CreateLevel(payload, options, simulatorOverride = false) {
+async function Build(payload, options, simulatorOverride = false) {
 	// Clear if a level was still running.
 	if (levelRuntimeState.sceneGraph !== null) {
-		ClearLevel(false);
+		Clear(false);
 		Log("ENGINE", "Previous level cleared before new level creation.", "log", "Level");
 		Log("ENGINE", "Please end levels naturally before starting new ones.", "warn", "Level");
 	}
@@ -317,7 +308,7 @@ async function CreateLevel(payload, options, simulatorOverride = false) {
 	const rawPayload = structuredClone(payload);
 	payload = await ValidateLevelPayload(payload);
 	if (!payload) {
-		Log("ENGINE", "Level.CreateLevel aborted: invalid payload.", "error", "Level");
+		Log("ENGINE", "Level.Build aborted: invalid payload.", "error", "Level");
 		return null;
 	}
 
@@ -331,7 +322,7 @@ async function CreateLevel(payload, options, simulatorOverride = false) {
 	if (!simulatorOverride) {
 		Cache.UI.lastPayload = null;
 		Cache.UI.screenID    = null;
-		PushToSession(SESSION_KEYS.Cache, Cache);
+		STORAGE.Session.set(STORAGE.Keys.Cache, Cache);
 	}
 
 	Log("ENGINE", buildIncomingPayloadSummary(payload), "log", "Level");
@@ -377,7 +368,7 @@ async function CreateLevel(payload, options, simulatorOverride = false) {
 	Log("ENGINE", "Level render initialized.", "log", "Level");
 
 	StartLevelLoop();
-	RequestPointerLock();
+	Pointer.RequestLock();
 	Log("ENGINE", "Level loop started.", "log", "Level");
 
 	SendEvent("LEVEL_READY", {
@@ -385,18 +376,17 @@ async function CreateLevel(payload, options, simulatorOverride = false) {
 		title: payload.title,
 	});
 
-	if (CONFIG.CustomEvents.Entities.Spawn) {
-		const localSendEvent = (definition, title) => {
-			if (definition.customEvents.spawn) SendEvent(title, {
-				id      : definition.id,
-				type    : definition.type,
-				position: CloneVector3(definition.transform.position),
-				velocity: CloneVector3(definition.velocity)
-			});
-		};
-		localSendEvent(GetPlayerState(), "PLAYER_SPAWN");
-		sceneGraph.entities.forEach(entity => localSendEvent(entity, "ENTITY_SPAWN"));
-	}
+	// Tell the game what spawned with the level, the player included.
+	sceneGraph.entities.forEach((entity) => {
+		if (entity.customEvents.Lifetime.includes("spawn")) SendEvent(entity.type === "player" ? "PLAYER_LIFETIME" : "ENTITY_LIFETIME", {
+			type      : "spawn",
+			label     : "spawn",
+			objectType: entity.type,
+			id        : entity.id,
+			position  : CloneVector3(entity.transform.position),
+			velocity  : CloneVector3(entity.velocity),
+		});
+	});
 
 	return sceneGraph;
 }
@@ -408,8 +398,12 @@ function generateForScene(request, sceneGraph) {
 
 // Tell the game a particle request's last group ended.
 function sendParticlesEnded(request) {
-	if (!request.customEvents.ended || !CONFIG.CustomEvents.Particles.Ended) return;
-	SendEvent("PARTICLES_ENDED", {
+	if (!request.customEvents.Lifetime.includes("despawn")) return;
+	SendEvent("ENTITY_LIFETIME", {
+		type      : "despawn",
+		label     : "ended",
+		objectType: "particle",
+		id        : null,
 		templateId: request.templateId,
 		mode      : request.emitter.mode,
 		target    : request.target === null ? null : { ...request.target },
@@ -446,7 +440,7 @@ function updateParticles(sceneGraph, deltaMs, deltaSeconds) {
 
 	// Push siblings straight in; they reuse the level-built group's geometry key and texture id.
 	seedRequests.forEach((request) => {
-		const groups = generateForScene(request, sceneGraph).groups;
+		const groups = generateForScene(request, sceneGraph);
 		sceneGraph.entities.push(...groups);
 	});
 }
@@ -457,7 +451,7 @@ function runFrameTail(sceneGraph, deltaMs) {
 	if (shouldRefreshBoundingBoxes()) RefreshDebugBoundingBoxes(sceneGraph);
 }
 
-function Update(deltaMs) {
+function update(deltaMs) {
 	const deltaSeconds = Math.max(0, deltaMs) / 1000;
 	const sceneGraph = levelRuntimeState.sceneGraph;
 
@@ -475,7 +469,7 @@ function Update(deltaMs) {
 
 	// === PLAYER PIPELINE ===
 	const playerState = GetPlayerState();
-	PrepareCamera(sceneGraph, deltaSeconds, playerState, false);        // 0. Camera situation, mode & look input
+	PrepareCamera(sceneGraph, deltaSeconds, playerState, false);           // 0. Camera situation, mode & look input
 	UpdatePlayer(deltaSeconds, sceneGraph.cameraConfig.state.modeData);    // 1. Input → Movement & Abilities
 	ApplyPhysicsPipeline(playerState, sceneGraph, deltaSeconds);           // 2. Forces, Collision, Correction.
 	HandleEnemyCollisions(playerState, sceneGraph, deltaSeconds);          // 3. Combat Collisions (damage / attack)
@@ -483,7 +477,7 @@ function Update(deltaMs) {
 	ResolvePlayerState();                                                  // 5. Resolve State (Idle, Running, Jumping, etc.)
 
 	// === NON-PLAYER ENTITY UPDATE ===
-		// Skip physics-free particles (their group moves them), the player, and entities with physics off.
+	// Skip physics-free particles (their group moves them), the player, and entities with physics off.
 	sceneGraph.entities.forEach(entity => {
 		if (entity.particle !== null && entity.particle.physicsMode === "none") return;
 		if (entity.type === "player") return;
@@ -498,6 +492,7 @@ function Update(deltaMs) {
 
 	// === CAMERA ===
 	UpdateCamera(sceneGraph, deltaSeconds, playerState, false);
+	FadeBlockers(sceneGraph, deltaSeconds);
 
 	// === ANIMATION (visual-only display transforms; player only this pass) ===
 	// Pose models and animate after true poses settle, before render reads display.transform.
@@ -507,7 +502,7 @@ function Update(deltaMs) {
 }
 
 
-const GetActiveLevel = () => levelRuntimeState.sceneGraph;
+const GetScene = () => levelRuntimeState.sceneGraph;
 
 /* === SCENE MUTATION === */
 
@@ -577,8 +572,7 @@ function resolveGeneratorTargets(sceneGraph) {
 	// Skip the frame's targets when no group follows anything.
 	if (wanted.size === 0) return null;
 
-	const indexes = {};
-	const targets = {};
+	const indexes = {}, targets = {};
 	wanted.forEach((target, key) => {
 		const collection = generatorCollectionOf(target.type);
 
@@ -634,7 +628,7 @@ function SpawnIntoScene(definition, objectType, sceneGraph) {
 			buildSurfaceMap(sceneGraph.terrain.entries, sceneGraph.obstacles.groups),
 			sceneGraph.world.textureScale,
 			faceTextureStore
-		).entity;
+		);
 		return AddEntityToScene(built, sceneGraph);
 	}
 
@@ -660,7 +654,7 @@ function SpawnIntoScene(definition, objectType, sceneGraph) {
 		return finalizeSpawn(terrain, objectType, sceneGraph);
 	}
 
-	const built = BuildObject({ ...definition, textureScale: sceneGraph.world.textureScale, faceTextureStore }).mesh;
+	const built = BuildObject({ ...definition, textureScale: sceneGraph.world.textureScale, faceTextureStore });
 	sceneGraph.terrain.entries.push(built);
 	AddChunk(sceneGraph, built, "terrain");
 	return finalizeSpawn(built, objectType, sceneGraph);
@@ -692,7 +686,7 @@ function DespawnFromScene(target, objectType, sceneGraph) {
 // Game-facing particle request. Fire-and-forget: nothing is returned, everything is logged.
 // Note: Only appends to entities. A game's event handler can call this mid-loop.
 function SpawnParticles(request, generator) {
-	const sceneGraph = GetActiveLevel();
+	const sceneGraph = GetScene();
 	if (sceneGraph === null) return Log("ENGINE", "Level.SpawnParticles: no active level.", "error", "Level");
 	if (IsSimulatorActive()) return Log("ENGINE", "Level.SpawnParticles: simulator mode never ticks particles.", "error", "Level");
 
@@ -714,7 +708,7 @@ function SpawnParticles(request, generator) {
 	}
 
 	// Empty only when particles are disabled, which GenerateParticles already logs.
-	const groups = generateForScene(normalized, sceneGraph).groups;
+	const groups = generateForScene(normalized, sceneGraph);
 	if (groups.length === 0) return;
 
 	// Added as plain entities; "particle" isn't one of the standard entity types.
@@ -729,7 +723,7 @@ function SpawnParticles(request, generator) {
 // Generators for a runtime-spawned object. Requests arrive built; the caller owns their overrides.
 function SpawnParticleRequests(requests, sceneGraph) {
 	requests.forEach((request) => {
-		const groups = generateForScene(request, sceneGraph).groups;
+		const groups = generateForScene(request, sceneGraph);
 		sceneGraph.entities.push(...groups);
 		finalizeSpawn(groups, "entity", sceneGraph);
 	});
@@ -737,7 +731,7 @@ function SpawnParticleRequests(requests, sceneGraph) {
 
 
 export {
-	CreateLevel, ClearLevel, Update, GetActiveLevel,
-	StartLevelLoop, StopLevelLoop, PauseLevelLoop, ResumeLevelLoop, ToggleLevelLoopPause,
+	Build, Clear, GetScene,
+	StartLevelLoop, StopLevelLoop, Pause, Resume, ToggleLevelLoopPause,
 	SpawnIntoScene, AddEntityToScene, DespawnFromScene, SpawnParticles, SpawnParticleRequests,
 };

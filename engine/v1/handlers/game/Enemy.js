@@ -4,15 +4,27 @@
 // Uses builder/NewEntity.js to build enemy projectile attacks.
 
 import { Log, SendEvent } from "../../core/meta.js";
-import { CONFIG } from "../../core/config.js";
 import { SubtractVector3, ResolveVector3Axis, CloneVector3 } from "../../math/Vector3.js";
 import { DetectCombatOverlaps } from "../../physics/Collision.js";
 import { TriggerPlayerDeath, SetPlayerAction } from "../../player/Master.js";
 
 const knockbackForce = 12;
-const invulnerabilityDuration = 2.0;
 
-// Player-vs-enemy combat: the player hits enemies while attacking, otherwise enemies hit the player.
+// Send a player/enemy event
+function emitEvent(source, category, type, label, detail) {
+	if (!source.customEvents[category].includes(type)) return;
+
+	SendEvent(`${source.type === "player" ? "PLAYER" : "ENTITY"}_${category.toUpperCase()}`, {
+		type, label,
+		objectType: source.type,
+		id        : source.id,
+		position  : CloneVector3(source.transform.position),
+		velocity  : CloneVector3(source.velocity),
+		...detail,
+	});
+}
+
+// Deal damage between the player and enemies
 function HandleEnemyCollisions(playerState, sceneGraph) {
 	if (playerState.action === "Dead") return;
 
@@ -22,16 +34,10 @@ function HandleEnemyCollisions(playerState, sceneGraph) {
 	for (let i = combatResults.count - 1; i >= 0; i--) {
 		const result = combatResults.items[i];
 
-		if (CONFIG.CustomEvents.Entities.Collision && playerState.customEvents.collision) {
-			SendEvent("PLAYER_COLLISION", {
-				id         : playerState.id,
-				type       : playerState.type,
-				position   : CloneVector3(playerState.transform.position),
-				velocity   : CloneVector3(playerState.velocity),
-				contactType: "combat",
-				otherId    : (result.type === "player-attacks" ? result.target : result.attacker).id,
-			});
-		}
+		emitEvent(playerState, "Physics", "collision", "contact", {
+			contactType: "combat",
+			otherId    : (result.type === "player-attacks" ? result.target : result.attacker).id,
+		});
 
 		if (result.type === "player-attacks") {
 			// === ENEMY TAKES DAMAGE ===
@@ -41,42 +47,16 @@ function HandleEnemyCollisions(playerState, sceneGraph) {
 			entity.combat.hp--;
 			Log("ENGINE", `Enemy "${entity.id}" hit by player. HP: ${entity.combat.hp}`, "log", "Level");
 
-			if (CONFIG.CustomEvents.Entities.DamageReceived && entity.customEvents.damageReceived) {
-				SendEvent("ENTITY_DAMAGE_RECEIVED", {
-					id      : entity.id,
-					type    : entity.type,
-					position: CloneVector3(entity.transform.position),
-					velocity: CloneVector3(entity.velocity),
-					amount  : 1,
-					sourceId: playerState.id,
-				});
-			}
-			if (CONFIG.CustomEvents.Entities.DamageInflicted && playerState.customEvents.damageInflicted) {
-				SendEvent("PLAYER_DAMAGE_INFLICTED", {
-					id      : playerState.id,
-					type    : playerState.type,
-					position: CloneVector3(playerState.transform.position),
-					velocity: CloneVector3(playerState.velocity),
-					amount  : 1,
-					targetId: entity.id,
-				});
-			}
+			emitEvent(entity, "Combat", "damage", "received", { amount: 1, sourceId: playerState.id });
+			emitEvent(playerState, "Combat", "damage", "inflicted", { amount: 1, targetId: entity.id });
 
 			if (entity.combat.hp <= 0) {
 				const idx = sceneGraph.entities.indexOf(entity);
 				if (idx !== -1) {
-					if (entity.customEvents.despawn && CONFIG.CustomEvents.Entities.Despawn) {
-						SendEvent("ENTITY_DESPAWN", {
-							id      : entity.id,
-							type    : entity.type,
-							position: CloneVector3(entity.transform.position),
-							velocity: CloneVector3(entity.velocity),
-						});
-					}
+					emitEvent(entity, "Lifetime", "despawn", "destroyed");
 					sceneGraph.entities.splice(idx, 1);
 				}
 				Log("ENGINE", `Enemy "${entity.id}" destroyed.`, "log", "Level");
-				SendEvent("ENEMY_DESTROYED", { id: entity.id });
 			}
 		}
 		else if (result.type === "entity-attacks" && !playerState.combat.invulnerable.active) {
@@ -84,16 +64,7 @@ function HandleEnemyCollisions(playerState, sceneGraph) {
 			const entity = result.attacker;
 			if (entity.type !== "enemy") continue;
 
-			if (CONFIG.CustomEvents.Entities.DamageInflicted && entity.customEvents.damageInflicted) {
-				SendEvent("ENTITY_DAMAGE_INFLICTED", {
-					id      : entity.id,
-					type    : entity.type,
-					position: CloneVector3(entity.transform.position),
-					velocity: CloneVector3(entity.velocity),
-					amount  : 1,
-					targetId: playerState.id,
-				});
-			}
+			emitEvent(entity, "Combat", "damage", "inflicted", { amount: 1, targetId: playerState.id });
 
 			applyPlayerDamage(playerState, entity.transform.position);
 			break;
@@ -110,7 +81,7 @@ function applyPlayerDamage(playerState, damageSourcePosition) {
 
 	if (dropCount > 0) Log("ENGINE", `[Placeholder] Would spawn ${dropCount} collectible entities.`, "log", "Level");
 
-	// Check for death when no collectibles were available at hit time.
+	// Check for death when no collectibles were available at hit time
 	if (dropCount <= 0) {
 		TriggerPlayerDeath();
 		return;
@@ -126,24 +97,14 @@ function applyPlayerDamage(playerState, damageSourcePosition) {
 	playerState.physics.launched = true;
 
 	// Start invulnerability.
-	playerState.combat.invulnerable.active = true;
-	playerState.combat.invulnerable.timer = invulnerabilityDuration;
+	playerState.combat.invulnerable.active     = true;
+	playerState.combat.invulnerable.timer      = 2;
 	playerState.combat.invulnerable.flashTimer = 0;
 
 	// Transition to stunned action.
 	SetPlayerAction("Stunned");
 
-	if (CONFIG.CustomEvents.Entities.DamageReceived && playerState.customEvents.damageReceived) {
-		SendEvent("PLAYER_DAMAGE_RECEIVED", {
-			id          : playerState.id,
-			type        : playerState.type,
-			position    : CloneVector3(playerState.transform.position),
-			velocity    : CloneVector3(playerState.velocity),
-			collectibles: playerState.collectibles,
-			dropped     : dropCount,
-			amount      : 1,
-		});
-	}
+	emitEvent(playerState, "Combat", "damage", "received", { collectibles: playerState.collectibles, dropped: dropCount, amount: 1 });
 }
 
 /* === EXPORTS === */

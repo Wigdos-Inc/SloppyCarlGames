@@ -37,16 +37,9 @@ class UIElement {
 
 	// Animate opacity over the given duration.
 	fadeTo(targetOpacity, durationSeconds) {
-		Log(
-			"ENGINE",
-			`Set ${this.elementId} Opacity to "${targetOpacity}" in ${durationSeconds}s.`,
-			"log",
-			"UI"
-		);
-
+		Log("ENGINE", `Set ${this.elementId} Opacity to "${targetOpacity}" in ${durationSeconds}s.`, "log", "UI");
 		this.element.style.transition = `opacity ${durationSeconds}s ease`;
 		this.element.style.opacity = String(targetOpacity);
-
 		return Wait(durationSeconds * 1000);
 	}
 
@@ -63,6 +56,7 @@ class UIElement {
 	static removeRoot(rootId) {
 		const element = document.getElementById(rootId);
 		if (!element) return;
+
 		Log("ENGINE", `Removed ${rootId}.`, "log", "UI");
 		element.parentNode.removeChild(element);
 	}
@@ -76,12 +70,12 @@ function BuildElement(definition, ids = null) {
 		element.id = definition.id;
 		if (ids) ids.push(definition.id);
 	}
-	if (definition.className) element.className = definition.className;
+	if (definition.className)          element.className = definition.className;
 	if (definition.text !== undefined) element.textContent = definition.text;
 
 	Object.entries(definition.attributes).forEach(([key, value]) => element.setAttribute(key, String(value)));
 
-	if ("value" in definition) element.value = definition.value;
+	if ("value"   in definition) element.value   = definition.value;
 	if ("checked" in definition) element.checked = Boolean(definition.checked);
 
 	if (definition.src && definition.type === "img") element.src = definition.src;
@@ -94,10 +88,8 @@ function BuildElement(definition, ids = null) {
 
 function BuildElements(definitions, menuId) {
 	// Build a fragment of UI elements from definitions.
-	const fragment = document.createDocumentFragment();
-	const ids = [];
+	const fragment = document.createDocumentFragment(), ids = [];
 
-	// `definitions` is expected to be an array produced by `core/normalize.MenuPayload`.
 	definitions.forEach((definition) => fragment.appendChild(BuildElement(definition, ids)));
 
 	Log("ENGINE", `Building ${menuId}:\n- ${ids.join("\n- ")}`, "log", "UI");
@@ -113,7 +105,6 @@ const droppedTags = new Set(["script", "style", "link"]);
 const toCamelCase = (name) => name.replace(/-([a-z])/g, (match, letter) => letter.toUpperCase());
 
 function readInlineStyles(node) {
-	// camelCase so kebab keys aren't ignored
 	const styles = {};
 	for (const name of node.style) styles[toCamelCase(name)] = node.style.getPropertyValue(name);
 	return styles;
@@ -126,7 +117,7 @@ function collectStylesheet(doc) {
 }
 
 function parseChildNodes(nodes, wrapText) {
-	// Walks in document order; `wrapText` turns orphan text into positioned spans.
+	// Walk in document order. `wrapText` turns orphan text into positioned spans.
 	const children = [];
 	let text = "";
 
@@ -139,8 +130,7 @@ function parseChildNodes(nodes, wrapText) {
 
 		const content = node.textContent.replace(/\s+/g, " ");
 		if (content.trim() === "") return;
-		if (wrapText) children.push({ type: "span", text: content });
-		else text += content;
+		wrapText ? children.push({ type: "span", text: content }) : text += content;
 	});
 
 	return { children, text };
@@ -152,38 +142,37 @@ function parseElement(node) {
 
 	for (const attribute of node.attributes) {
 		switch (attribute.name) {
-			case "id"     : definition.id = attribute.value;        break;
+			case "id"     : definition.id        = attribute.value; break;
 			case "class"  : definition.className = attribute.value; break;
-			case "src"    : definition.src = attribute.value;       break;
-			case "value"  : definition.value = attribute.value;     break;
-			case "checked": definition.checked = true;              break;
-			case "style"  :                                         break;
+			case "src"    : definition.src       = attribute.value; break;
+			case "value"  : definition.value     = attribute.value; break;
+			case "checked": definition.checked   = true;            break;
+			case "style"  : break;
 			default       : attributes[attribute.name] = attribute.value;
 		}
 	}
 
 	// Dropped tags don't count: a script sibling shouldn't force text into a span.
-	const keeps = Array.from(node.children).some((child) => !droppedTags.has(child.tagName.toLowerCase()));
+	const keeps  = Array.from(node.children).some((child) => !droppedTags.has(child.tagName.toLowerCase()));
 	const parsed = parseChildNodes(node.childNodes, keeps);
 	const styles = readInlineStyles(node);
 
-	if (parsed.text !== "") definition.text = parsed.text.trim();
-	if (Object.keys(styles).length > 0) definition.styles = styles;
+	if (parsed.text !== "")                 definition.text       = parsed.text.trim();
+	if (Object.keys(styles).length > 0)     definition.styles     = styles;
 	if (Object.keys(attributes).length > 0) definition.attributes = attributes;
-	if (parsed.children.length > 0) definition.children = parsed.children;
+	if (parsed.children.length > 0)         definition.children   = parsed.children;
 
 	return definition;
 }
 
 function ParseHTML(html, options) {
-	// DOMParser output is inert: no script execution, no resource loading.
 	const doc = new DOMParser().parseFromString(html, "text/html");
 
 	const scriptCount = doc.querySelectorAll("script").length;
 	if (scriptCount > 0) Log("ENGINE", `Dropped ${scriptCount} script block(s) while converting HTML.`, "log", "UI");
 
 	const stylesheet = collectStylesheet(doc);
-	const elements = parseChildNodes(doc.body.childNodes, true).children;
+	const elements   = parseChildNodes(doc.body.childNodes, true).children;
 
 	return { ...options, stylesheet, elements };
 }

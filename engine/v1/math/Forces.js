@@ -114,7 +114,7 @@ function ComputeDeceleration(velocity, deceleration, dt) {
  *   { flag: boolean, floatiness: number }
  *   flag true = apply floatiness smoothing after forces.
  */
-const ComputeStepVelocity = {
+const ComputeFrameVelocity = {
 	scalar(v, forces, dt, vertical) {
 		const lastV = v;
 		if (forces.gravity) {
@@ -168,4 +168,4 @@ const ComputeSubmergence = (bottom, height, waterLevel) => waterLevel === null ?
 
 /* === EXPORTS === */
 
-export { ComputeGravity, ComputeResistance, ComputeBuoyancy, ComputeDeceleration, ComputeStepVelocity, ComputeSubmergence };
+export { ComputeGravity, ComputeResistance, ComputeBuoyancy, ComputeDeceleration, ComputeFrameVelocity, ComputeSubmergence };

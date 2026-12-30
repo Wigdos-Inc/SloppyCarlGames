@@ -17,6 +17,8 @@ function playIntroCinematic(event) {
 
 	ENGINE.Startup.PlayIntroCinematic({
 		source: introSrc,
+		fadeLeadSeconds: 0.5,
+		fadeOutSeconds: 0.5,
 	}, "rendered");
 }
 

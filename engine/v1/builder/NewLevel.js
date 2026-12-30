@@ -16,7 +16,7 @@
 // Uses subProcesses/Occlusion.js for terrain blockers.
 // Uses subProcesses/Loops.js to find loop surfaces.
 
-import { BuildObject, UpdateObjectWorldAabb } from "./NewObject.js";
+import { BuildObject, UpdateAabb } from "./NewObject.js";
 import { RegisterGameTemplates } from "./templates/Instance.js";
 import { BuildEntity, ClearPartGeometry } from "./NewEntity.js";
 import { GenerateParticles, ParticleGeneratorRequests } from "./NewParticles.js";
@@ -29,7 +29,7 @@ import { AssembleCollisionChunks, AssembleTerrainChunks } from "./subProcesses/C
 import { FindLoops } from "./subProcesses/Loops.js";
 import { BuildOccluders } from "./subProcesses/Occlusion.js";
 import { CONFIG, PERFORMANCE_SCALING } from "../core/config.js";
-import { Log } from "../core/meta.js";
+import { AssignFields, Capitalize, Log } from "../core/meta.js";
 import { Clamp, UnitVector3 } from "../math/Utilities.js";
 import { ToVector3 } from "../math/Vector3.js";
 
@@ -87,16 +87,11 @@ function buildTriggerMesh(triggerDefinition, world) {
 			primitiveOptions: {},
 			texture: {
 				base: {
-					id            : "default-tiles",
-					shape         : null,
-					compositeMode : null,
-					primary       : resolveTriggerColor(type),
-					secondary     : null,
-					density       : 1,
-					speckSize     : 1,
-					animated      : false,
-					holdTimeSpeed : 1,
-					blendTimeSpeed: 1,
+					id      : "default-tiles",
+					primary : resolveTriggerColor(type),
+					animated: false,
+					...AssignFields(null, "shape", "compositeMode", "secondary"),
+					...AssignFields(1, "density", "speckSize", "holdTimeSpeed", "blendTimeSpeed"),
 				},
 				custom: [],
 			},
@@ -104,7 +99,7 @@ function buildTriggerMesh(triggerDefinition, world) {
 			role           : "trigger",
 			collisionShape : "none",
 		}
-	).mesh;
+	);
 	mesh.meta.trigger = { type, payload, activateOnce };
 	return mesh;
 }
@@ -112,7 +107,7 @@ function buildTriggerMesh(triggerDefinition, world) {
 // Build the world-wide water body and its animated top surface.
 function buildWaterVisualMeshes(world, faceTextureStore) {
 	// Levels without a water level don't have water. Shocking, I know.
-	if (world.water.topY === null) return { body: null, top: null };
+	if (world.water.topY === null) return AssignFields(null, "body", "top");
 
 	const dimensions  = world.dimensions;
 	const topY        = world.water.topY.value;
@@ -133,16 +128,10 @@ function buildWaterVisualMeshes(world, faceTextureStore) {
 			primitiveOptions: {},
 			texture         : {
 				base: {
-					id            : "underwater", 
-					shape         : null, 
-					compositeMode : null,
-					primary       : null, 
-					secondary     : null,
-					density       : 1, 
-					speckSize     : 1,
-					animated      : false, 
-					holdTimeSpeed : 1, 
-					blendTimeSpeed: 1,
+					id      : "underwater", 
+					animated: false,
+					...AssignFields(null, "shape", "compositeMode", "primary", "secondary"),
+					...AssignFields(1, "density", "speckSize", "holdTimeSpeed", "blendTimeSpeed")
 				},
 				custom: [],
 			},
@@ -152,7 +141,7 @@ function buildWaterVisualMeshes(world, faceTextureStore) {
 			textureScale   : world.textureScale,
 			faceTextureStore,
 		}
-	).mesh;
+	);
 
 	const top = BuildObject(
 		{
@@ -166,16 +155,13 @@ function buildWaterVisualMeshes(world, faceTextureStore) {
 			primitiveOptions: { crossed: false, sprite: null },
 			texture         : {
 				base: {
-					id            : "sea-surface", 
-					shape         : null, 
-					compositeMode : null,
-					primary       : null, 
-					secondary     : null,
+					id            : "sea-surface",
 					density       : 4, 
 					speckSize     : 2,
 					animated      : true, 
 					holdTimeSpeed : 1, 
 					blendTimeSpeed: 1,
+					...AssignFields(null, "shape", "compositeMode", "primary", "secondary")
 				},
 				custom: [],
 			},
@@ -185,7 +171,7 @@ function buildWaterVisualMeshes(world, faceTextureStore) {
 			textureScale  : world.textureScale,
 			faceTextureStore,
 		}
-	).mesh;
+	);
 
 	return { body, top };
 }
@@ -210,21 +196,13 @@ function buildSurfaceMap(terrainDefinitions, obstacleDefinitions, obstacleMeshes
 	return map;
 }
 
+// Get the debug flag that shows an entity's bounds.
+const debugFlag = ({ type }) => ["player", "boss", "particle"].includes(type) ? Capitalize(type) : "Entity";
+
 // Build debug bounding boxes for every scene object.
 function buildDebugBoundingBoxes(sceneGraph) {
 	const bounds = [];
-	const classifyEntityType = (entity) => {
-		if (entity.type.includes("player"))   return { whole: "Player",   part: "PlayerPart" };
-		if (entity.type.includes("boss"))     return { whole: "Boss",     part: "BossPart" };
-		if (entity.type.includes("particle")) return { whole: "Particle", part: "ParticlePart" };
-		return { whole: "Entity", part: "EntityPart" };
-	};
-
-	const push = (type, id, aabb) => bounds.push({
-		type, id,
-		min : aabb.min,
-		max : aabb.max
-	});
+	const push = (type, id, aabb) => bounds.push({ type, id, min : aabb.min, max : aabb.max });
 
 	sceneGraph.terrain.entries.forEach((mesh) => push("Terrain", mesh.id, mesh.physics.collision.aabb));
 
@@ -232,18 +210,17 @@ function buildDebugBoundingBoxes(sceneGraph) {
 	sceneGraph.debug.scatterBounds.forEach(({ type, id, min, max }) => bounds.push({ type, id, min, max }));
 
 	sceneGraph.obstacles.entries.forEach((mesh) => push("Obstacle", mesh.id, mesh.physics.collision.aabb));
-
-	sceneGraph.voids.terrain.forEach((mesh) => push("Void", mesh.id, mesh.physics.collision.aabb));
-	sceneGraph.voids.obstacles.forEach((mesh) => push("Void", mesh.id, mesh.physics.collision.aabb));
+	sceneGraph.voids.terrain.forEach((mesh)     => push("Void", mesh.id, mesh.physics.collision.aabb));
+	sceneGraph.voids.obstacles.forEach((mesh)   => push("Void", mesh.id, mesh.physics.collision.aabb));
 
 	sceneGraph.entities.forEach((entity) => {
-		const category = classifyEntityType(entity);
-		if (entity.physics.collision !== null) push(category.whole, entity.id, entity.physics.collision.aabb);
+		const category = debugFlag(entity);
+		if (entity.physics.collision !== null) push(category, entity.id, entity.physics.collision.aabb);
 
 		// Refit stale part boxes. Only compound-sphere entities keep theirs current.
 		entity.model.parts.forEach((part) => {
-			const aabb = entity.fitsParts ? part.mesh.display.aabb : UpdateObjectWorldAabb(part.mesh, part.addsToBounds === false);
-			push(category.part, `${entity.id}:${part.id}`, aabb);
+			const aabb = entity.fitsParts ? part.mesh.display.aabb : UpdateAabb(part.mesh, part.addsToBounds === false);
+			push(`${category}Part`, `${entity.id}:${part.id}`, aabb);
 		});
 	});
 
@@ -253,13 +230,6 @@ function buildDebugBoundingBoxes(sceneGraph) {
 // Build debug wireframes of each object's exact collision shape.
 function buildDebugDetailedBounds(sceneGraph) {
 	const detailed = [];
-	const classifyEntityType = (entity) => {
-		if (entity.type.includes("player"))   return "Player";
-		if (entity.type.includes("boss"))     return "Boss";
-		if (entity.type.includes("particle")) return "Particle";
-		return "Entity";
-	};
-
 	// `toggle` references a debug flag. `type` references a wireframe color.
 	const push = (type, id, bounds, toggle = type) => {
 		if (!bounds) return;
@@ -288,7 +258,7 @@ function buildDebugDetailedBounds(sceneGraph) {
 	sceneGraph.entities.forEach((entity) => {
 		if (entity.physics.collision === null) return;
 		
-		const category = classifyEntityType(entity);
+		const category = debugFlag(entity);
 		const { type, radius, halfHeight, segmentStart, segmentEnd } = entity.physics.collision.physics.bounds;
 		if (type === "capsule") {
 			push(category, entity.id, { type, radius, halfHeight, segmentStart, segmentEnd });
@@ -387,38 +357,29 @@ async function BuildLevel(payload) {
 		);
 	}
 
-	const triggers = payload.terrain.triggers.map((triggerDefinition, index) => {
-		return buildTriggerMesh(triggerDefinition, payload.world, index);
-	});
+	const triggers = payload.terrain.triggers.map((triggerDefinition, index) => buildTriggerMesh(triggerDefinition, payload.world, index));
 	if (triggers.length > 0) Log("ENGINE", `Trigger group created: count=${triggers.length}`, "log", "Level");
 
 	const spawnSurfaces = buildSurfaceMap(terrainDefinitions, obstacleDefinitions, allObstacles);
-	const entities      = payload.entities.map((entity) => {
-		const built = BuildEntity(
-			buildEntityInput(entity, resolveEntityBlueprintMap(payload)),
-			spawnSurfaces,
-			payload.world.textureScale,
-			faceTextureStore
-		).entity;
-		return built;
-	});
+	const entities      = payload.entities.map((entity) => BuildEntity(
+		buildEntityInput(entity, resolveEntityBlueprintMap(payload)),
+		spawnSurfaces,
+		payload.world.textureScale,
+		faceTextureStore
+	));
 	if (entities.length > 0) Log("ENGINE", `Entity group created: count=${entities.length}`, "log", "Level");
 
 	let particleGroups = 0;
 
 	// Note: Gather every request first. Generation pushes new groups into `entities`.
 	const generatorRequests = [
-		...allTerrain.flatMap((mesh) => ParticleGeneratorRequests(mesh, "terrain")),
+		...allTerrain.flatMap((mesh)   => ParticleGeneratorRequests(mesh, "terrain")),
 		...allObstacles.flatMap((mesh) => ParticleGeneratorRequests(mesh, "obstacle")),
-		...entities.flatMap((entity) => ParticleGeneratorRequests(entity, "entity")),
+		...entities.flatMap((entity)   => ParticleGeneratorRequests(entity, "entity")),
 	];
 
 	generatorRequests.forEach((request) => {
-		const spawned = GenerateParticles(
-			request,
-			payload.world.textureScale,
-			faceTextureStore
-		).groups;
+		const spawned = GenerateParticles(request, payload.world.textureScale, faceTextureStore);
 		entities.push(...spawned);
 		particleGroups += spawned.length;
 	});
@@ -464,14 +425,14 @@ async function BuildLevel(payload) {
 		"ENGINE",
 		`
 			Level generation complete: 
-			- Terrain=${terrain.length}
-			- Obstacles=${Object.keys(groups).length} (parts=${obstacles.length}),
-			- VoidTerrain=${voidTerrain.length},
-			- VoidObstacles=${voidParts.length},
-			- Entities=${entities.length}, 
-			- Triggers=${triggers.length}, 
-			- ScatterBatches=${scatterBatches.size}, 
-			- ScatterInstances=${totalBatchInstances}
+			- Terrain         : ${terrain.length}
+			- Obstacles       : ${Object.keys(groups).length} (parts: ${obstacles.length}),
+			- VoidTerrain     : ${voidTerrain.length},
+			- VoidObstacles   : ${voidParts.length},
+			- Entities        : ${entities.length}, 
+			- Triggers        : ${triggers.length}, 
+			- ScatterBatches  : ${scatterBatches.size}, 
+			- ScatterInstances: ${totalBatchInstances}
 		`,
 		"log",
 		"Level"

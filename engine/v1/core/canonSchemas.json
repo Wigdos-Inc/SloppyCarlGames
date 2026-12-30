@@ -183,34 +183,6 @@
     "startZ": { "__meta": {
         "description": "Start z",
         "dataType"   : "number", "isExpected": true, "fallback": 0
-    } },
-    "spawnEvent": { "__meta": {
-        "description": "Emit spawn event on hot-path entry",
-        "dataType"   : "boolean", "fallback": false
-    } },
-    "despawnEvent": { "__meta": {
-        "description": "Emit despawn event on removal",
-        "dataType"   : "boolean", "fallback": false
-    } },
-    "collisionEvent": { "__meta": {
-        "description": "Emit collision event on physics or combat contact",
-        "dataType"   : "boolean", "fallback": false
-    } },
-    "groundedChangeEvent": { "__meta": {
-        "description": "Emit groundedChange event on grounded transition",
-        "dataType"   : "boolean", "fallback": false
-    } },
-    "actionChangeEvent": { "__meta": {
-        "description": "Emit actionChange event on FSM transition",
-        "dataType"   : "boolean", "fallback": false
-    } },
-    "damageReceivedEvent": { "__meta": {
-        "description": "Emit damageReceived event on damage taken",
-        "dataType"   : "boolean", "fallback": false
-    } },
-    "damageInflictedEvent": { "__meta": {
-        "description": "Emit damageInflicted event on damage dealt",
-        "dataType"   : "boolean", "fallback": false
     } }
   },
   "audio": {
@@ -580,84 +552,40 @@
         "dataType"   : "object", "isRequired": true, "fallback": {}
       },
       "activeSet": { "__meta": {
-          "description": "Built-in set name from camera/Sets.json, or \"custom\"",
+          "description": "Built-in set name from camera/sets.json, \"custom\", or \"manual\" for a game-run camera",
           "dataType"   : "string", "isRequired": true, "isExpected": true, "fallback": null
       } },
       "situations": { "__meta": {
           "description": "Situation to mode map (overrides a built-in set, or defines a custom set)",
           "dataType"   : "object", "fallback": {}
       } },
-      "modeAddons": { "__meta": {
-          "description": "Mode to array of addon keys",
+      "orbitCam": { "__meta": {
+          "description": "orbitCam setup (see orbitCamSetup) with its addons, an array of { id, ...options } replacing the set's",
           "dataType"   : "object", "fallback": {}
       } },
-      "distance": { "__meta": {
-          "description": "Arm length range and start, cnu",
-          "dataType"   : "object", "isExpected": true, "fallback": { "min": 2.5, "default": 5, "max": 10 }
-        },
-        "min": { "__meta": {
-            "description": "Closest wheel zoom",
-            "dataType"   : "number", "isExpected": true, "fallback": 2.5, "range": { "min": 0.1, "max": 10000 }
-        } },
-        "default": { "__meta": {
-            "description": "Arm length at level start",
-            "dataType"   : "number", "isExpected": true, "fallback": 5, "range": { "min": 0.1, "max": 10000 }
-        } },
-        "max": { "__meta": {
-            "description": "Furthest wheel zoom",
-            "dataType"   : "number", "isExpected": true, "fallback": 10, "range": { "min": 0.1, "max": 10000 }
-        } }
-      },
-      "pitchLimit": { "__meta": {
-          "description": "Look tilt allowed above / below the settled pitch, degrees; 0 = none, over 90 = unlimited",
-          "dataType"   : "object", "isExpected": true, "fallback": { "top": 60, "bottom": 60 }
-        },
-        "top": { "__meta": {
-            "description": "Tilt allowed above the settled pitch",
-            "dataType"   : "number", "isExpected": true, "fallback": 60, "range": { "min": 0, "max": 180 }
-        } },
-        "bottom": { "__meta": {
-            "description": "Tilt allowed below the settled pitch",
-            "dataType"   : "number", "isExpected": true, "fallback": 60, "range": { "min": 0, "max": 180 }
-        } }
-      },
-      "freeCam": { "__meta": {
-          "description": "Debug freeCam flight, cnu",
-          "dataType"   : "object", "isExpected": true, "fallback": { "speed": { "min": 3, "default": 14, "max": 80 }, "acceleration": 44, "speedStep": 2.5 }
-        },
-        "speed": { "__meta": {
-            "description": "Top speed range and start, cnu per second",
-            "dataType"   : "object", "isExpected": true, "fallback": { "min": 3, "default": 14, "max": 80 }
-          },
-          "min": { "__meta": {
-              "description": "Slowest wheel-tuned top speed",
-              "dataType"   : "number", "isExpected": true, "fallback": 3, "range": { "min": 0.1, "max": 10000 }
-          } },
-          "default": { "__meta": {
-              "description": "Top speed at level start",
-              "dataType"   : "number", "isExpected": true, "fallback": 14, "range": { "min": 0.1, "max": 10000 }
-          } },
-          "max": { "__meta": {
-              "description": "Fastest wheel-tuned top speed",
-              "dataType"   : "number", "isExpected": true, "fallback": 80, "range": { "min": 0.1, "max": 10000 }
-          } }
-        },
-        "acceleration": { "__meta": {
-            "description": "Speed-up and braking, cnu per second squared",
-            "dataType"   : "number", "isExpected": true, "fallback": 44, "range": { "min": 0.1, "max": 10000 }
-        } },
-        "speedStep": { "__meta": {
-            "description": "Top speed change per wheel notch, cnu per second",
-            "dataType"   : "number", "isExpected": true, "fallback": 2.5, "range": { "min": 0, "max": 10000 }
-        } }
-      },
-      "heightOffset": { "__meta": {
-          "description": "Camera height offset",
-          "dataType"   : "number", "isExpected": true, "fallback": 1.5, "range": { "min": -1000, "max": 1000 }
+      "chaseCam": { "__meta": {
+          "description": "chaseCam setup (see chaseCamSetup) with its addons, an array of { id, ...options } replacing the set's",
+          "dataType"   : "object", "fallback": {}
       } },
-      "aimHeight": { "__meta": {
-          "description": "Look point in character heights above the feet; 0 = bottom, 1 = top. Body center in loops",
-          "dataType"   : "number", "fallback": 1, "range": { "min": -10, "max": 10 }
+      "sideCam": { "__meta": {
+          "description": "sideCam setup (see sideCamSetup) with its addons, an array of { id, ...options } replacing the set's",
+          "dataType"   : "object", "fallback": {}
+      } },
+      "freeCam": { "__meta": {
+          "description": "freeCam setup (see freeCamSetup) with its addons, an array of { id, ...options } replacing the set's",
+          "dataType"   : "object", "fallback": {}
+      } },
+      "fixedCam": { "__meta": {
+          "description": "fixedCam setup (see fixedCamSetup) with its addons, an array of { id, ...options } replacing the set's",
+          "dataType"   : "object", "fallback": {}
+      } },
+      "staticCam": { "__meta": {
+          "description": "staticCam setup (see staticCamSetup) with its addons, an array of { id, ...options } replacing the set's",
+          "dataType"   : "object", "fallback": {}
+      } },
+      "trackCam": { "__meta": {
+          "description": "trackCam setup (see trackCamSetup) with its addons, an array of { id, ...options } replacing the set's",
+          "dataType"   : "object", "fallback": {}
       } },
       "levelOpening": { "__meta": {
           "description": "Opening camera positions",
@@ -782,6 +710,271 @@
     "activateOnce": { "__meta": {
         "description": "Trigger once flag",
         "dataType"   : "boolean", "fallback": false
+    } }
+  },
+  "orbitCamSetup": {
+    "distance": { "__meta": {
+        "description": "Arm length range and start, cnu",
+        "dataType"   : "object", "fallback": { "min": 2.5, "default": 5, "max": 10 }
+      },
+      "min": { "__meta": {
+          "description": "Closest wheel zoom",
+          "dataType"   : "number", "isExpected": true, "fallback": 2.5, "range": { "min": 0.1, "max": 10000 }
+      } },
+      "default": { "__meta": {
+          "description": "Arm length when the level starts",
+          "dataType"   : "number", "isExpected": true, "fallback": 5, "range": { "min": 0.1, "max": 10000 }
+      } },
+      "max": { "__meta": {
+          "description": "Furthest wheel zoom",
+          "dataType"   : "number", "isExpected": true, "fallback": 10, "range": { "min": 0.1, "max": 10000 }
+      } }
+    },
+    "heightOffset": { "__meta": {
+        "description": "Camera height above the target, cnu",
+        "dataType"   : "number", "fallback": 1.5, "range": { "min": -1000, "max": 1000 }
+    } },
+    "aimHeight": { "__meta": {
+        "description": "Look point in character heights above the feet; 0 = bottom, 1 = top. Body center in loops",
+        "dataType"   : "number", "fallback": 1, "range": { "min": -10, "max": 10 }
+    } },
+    "pitchLimit": { "__meta": {
+        "description": "Look tilt allowed above / below the settled pitch, degrees; 0 = none, over 90 = unlimited",
+        "dataType"   : "object", "fallback": { "top": 60, "bottom": 60 }
+      },
+      "top": { "__meta": {
+          "description": "Tilt allowed above the settled pitch",
+          "dataType"   : "number", "isExpected": true, "fallback": 60, "range": { "min": 0, "max": 180 }
+      } },
+      "bottom": { "__meta": {
+          "description": "Tilt allowed below the settled pitch",
+          "dataType"   : "number", "isExpected": true, "fallback": 60, "range": { "min": 0, "max": 180 }
+      } }
+    }
+  },
+  "chaseCamSetup": {
+    "distance"    : "orbitCamSetup.distance",
+    "heightOffset": "orbitCamSetup.heightOffset",
+    "aimHeight"   : "orbitCamSetup.aimHeight",
+    "pitchLimit"  : "orbitCamSetup.pitchLimit"
+  },
+  "sideCamSetup": {
+    "distance"    : "orbitCamSetup.distance",
+    "heightOffset": "orbitCamSetup.heightOffset",
+    "aimHeight"   : "orbitCamSetup.aimHeight",
+    "pitchLimit"  : "orbitCamSetup.pitchLimit"
+  },
+  "freeCamSetup": {
+    "modeOptions": { "__meta": {
+        "description": "Debug flight, cnu",
+        "dataType"   : "object", "fallback": { "speed": { "min": 3, "default": 14, "max": 80 }, "acceleration": 44, "speedStep": 2.5 }
+      },
+      "speed": { "__meta": {
+          "description": "Top speed range and start, cnu per second",
+          "dataType"   : "object", "isExpected": true, "fallback": { "min": 3, "default": 14, "max": 80 }
+        },
+        "min": { "__meta": {
+            "description": "Slowest wheel-tuned top speed",
+            "dataType"   : "number", "isExpected": true, "fallback": 3, "range": { "min": 0.1, "max": 10000 }
+        } },
+        "default": { "__meta": {
+            "description": "Top speed when the level starts",
+            "dataType"   : "number", "isExpected": true, "fallback": 14, "range": { "min": 0.1, "max": 10000 }
+        } },
+        "max": { "__meta": {
+            "description": "Fastest wheel-tuned top speed",
+            "dataType"   : "number", "isExpected": true, "fallback": 80, "range": { "min": 0.1, "max": 10000 }
+        } }
+      },
+      "acceleration": { "__meta": {
+          "description": "Speed-up and braking, cnu per second squared",
+          "dataType"   : "number", "isExpected": true, "fallback": 44, "range": { "min": 0.1, "max": 10000 }
+      } },
+      "speedStep": { "__meta": {
+          "description": "Top speed change per wheel notch, cnu per second",
+          "dataType"   : "number", "isExpected": true, "fallback": 2.5, "range": { "min": 0, "max": 10000 }
+      } }
+    }
+  },
+  "fixedCamSetup": {
+    "distance": { "__meta": {
+        "description": "Camera distance from the framed point along the locked angle, cnu",
+        "dataType"   : "number", "fallback": 12, "range": { "min": 0.1, "max": 10000 }
+    } },
+    "heightOffset": { "__meta": {
+        "description": "Camera height on top of that, cnu",
+        "dataType"   : "number", "fallback": 2, "range": { "min": -1000, "max": 1000 }
+    } },
+    "aimHeight": "orbitCamSetup.aimHeight",
+    "modeOptions": { "__meta": {
+        "description": "Locked view and the player's locked axes",
+        "dataType"   : "object", "fallback": { "angle": { "yaw": 0, "pitch": -15 }, "lockAxes": [] }
+      },
+      "angle": { "__meta": {
+          "description": "Locked view direction, degrees. Yaw 0 looks toward -z with +x on the right; negative pitch looks down",
+          "dataType"   : "object", "isExpected": true, "fallback": { "yaw": 0, "pitch": -15 }
+        },
+        "yaw": { "__meta": {
+            "description": "Turn",
+            "dataType"   : "number", "isExpected": true, "fallback": 0, "range": { "min": -360, "max": 360 }
+        } },
+        "pitch": { "__meta": {
+            "description": "Tilt",
+            "dataType"   : "number", "isExpected": true, "fallback": -15, "range": { "min": -89, "max": 89 }
+        } }
+      },
+      "lockAxes": { "__meta": {
+          "description": "World axes the player is held on while the mode runs (2.5D)",
+          "dataType"   : "array", "fallback": []
+        },
+        "__entry": {
+          "axis": { "__meta": {
+              "description": "World axis",
+              "dataType"   : "string", "isRequired": true, "isExpected": true, "fallback": "z", "allowedValues": ["x", "y", "z"]
+          } },
+          "value": { "__meta": {
+              "description": "Held value, cnu (null = where the player stands when the mode starts)",
+              "dataType"   : "number", "fallback": null
+          } }
+        }
+      }
+    }
+  },
+  "staticCamSetup": {
+    "aimHeight": "orbitCamSetup.aimHeight",
+    "modeOptions": { "__meta": {
+        "description": "Where the camera sits",
+        "dataType"   : "object", "fallback": { "position": { "x": 0, "y": 10, "z": 0 } }
+      },
+      "position": { "__meta": {
+          "description": "Camera position, cnu",
+          "dataType"   : "vector3", "isExpected": true, "fallback": { "x": 0, "y": 10, "z": 0 }
+        },
+        "x": "fields.positionX",
+        "y": "fields.positionY",
+        "z": "fields.positionZ"
+      }
+    }
+  },
+  "trackCamSetup": {
+    "aimHeight": "orbitCamSetup.aimHeight",
+    "modeOptions": { "__meta": {
+        "description": "The authored track and how the camera looks from it",
+        "dataType"   : "object", "fallback": {
+          "points"   : [{ "position": { "x": 0, "y": 6, "z": 0 }, "angle": null }, { "position": { "x": 20, "y": 6, "z": 0 }, "angle": null }],
+          "smoothing": 0.5,
+          "aim"      : "target"
+        }
+      },
+      "points": { "__meta": {
+          "description": "The track's points in order, at least two",
+          "dataType"   : "array", "isExpected": true,
+          "fallback"   : [{ "position": { "x": 0, "y": 6, "z": 0 }, "angle": null }, { "position": { "x": 20, "y": 6, "z": 0 }, "angle": null }]
+        },
+        "__entry": {
+          "position": { "__meta": {
+              "description": "Point position, cnu",
+              "dataType"   : "vector3", "isRequired": true, "isExpected": true, "fallback": { "x": 0, "y": 0, "z": 0 }
+            },
+            "x": "fields.positionX",
+            "y": "fields.positionY",
+            "z": "fields.positionZ"
+          },
+          "angle": { "__meta": {
+              "description": "View direction here, degrees, as fixedCam's angle. Needed when aim is 'authored'",
+              "dataType"   : "object", "fallback": null
+            },
+            "yaw": { "__meta": {
+                "description": "Turn",
+                "dataType"   : "number", "isExpected": true, "fallback": 0, "range": { "min": -360, "max": 360 }
+            } },
+            "pitch": { "__meta": {
+                "description": "Tilt",
+                "dataType"   : "number", "isExpected": true, "fallback": 0, "range": { "min": -89, "max": 89 }
+            } }
+          }
+        }
+      },
+      "smoothing": { "__meta": {
+          "description": "Corner rounding; 0 = sharp corners, 1 = fully rounded",
+          "dataType"   : "number", "fallback": 0.5, "range": { "min": 0, "max": 1 }
+      } },
+      "aim": { "__meta": {
+          "description": "Look at the target, or along the points' authored angles",
+          "dataType"   : "string", "fallback": "target", "allowedValues": ["target", "authored"]
+      } }
+    }
+  },
+  "cameraAddon": {
+    "id": { "__meta": {
+        "description": "Addon name from the mode's list in camera/sets.json",
+        "dataType"   : "string", "isRequired": true, "isExpected": true, "fallback": null
+    } }
+  },
+  "autoScrollAddon": {
+    "direction": { "__meta": {
+        "description": "Scroll direction (length doesn't matter)",
+        "dataType"   : "vector3", "isExpected": true, "fallback": { "x": 1, "y": 0, "z": 0 }
+      },
+      "x": { "__meta": {
+          "description": "Direction x",
+          "dataType"   : "number", "isExpected": true, "fallback": 0
+      } },
+      "y": { "__meta": {
+          "description": "Direction y",
+          "dataType"   : "number", "isExpected": true, "fallback": 0
+      } },
+      "z": { "__meta": {
+          "description": "Direction z",
+          "dataType"   : "number", "isExpected": true, "fallback": 0
+      } }
+    },
+    "speed": { "__meta": {
+        "description": "Scroll speed, cnu per second",
+        "dataType"   : "number", "isExpected": true, "fallback": 4, "range": { "min": 0, "max": 10000 }
+    } },
+    "clamp": { "__meta": {
+        "description": "Screen edges that hold the player in view like walls. Open edges let the player leave",
+        "dataType"   : "object", "fallback": { "left": true, "right": true, "top": false, "bottom": false }
+      },
+      "left": { "__meta": {
+          "description": "Left edge",
+          "dataType"   : "boolean", "isExpected": true, "fallback": true
+      } },
+      "right": { "__meta": {
+          "description": "Right edge",
+          "dataType"   : "boolean", "isExpected": true, "fallback": true
+      } },
+      "top": { "__meta": {
+          "description": "Top edge",
+          "dataType"   : "boolean", "isExpected": true, "fallback": false
+      } },
+      "bottom": { "__meta": {
+          "description": "Bottom edge",
+          "dataType"   : "boolean", "isExpected": true, "fallback": false
+      } }
+    },
+    "follow": { "__meta": {
+        "description": "Keep following the target across the scroll",
+        "dataType"   : "boolean", "fallback": true
+    } }
+  },
+  "teleportingAddon": {
+    "nodes": { "__meta": {
+        "description": "Camera positions, cnu. The one closest to the target wins",
+        "dataType"   : "array", "isExpected": true, "fallback": []
+      },
+      "__entry": {
+        "x": "fields.positionX",
+        "y": "fields.positionY",
+        "z": "fields.positionZ"
+      }
+    }
+  },
+  "cutsceneAddon": {
+    "keytimesMs": { "__meta": {
+        "description": "Milliseconds from the mode starting at which the camera reaches each point",
+        "dataType"   : "array", "isExpected": true, "fallback": []
     } }
   },
   "levelScatterEntry": {
@@ -1464,16 +1657,25 @@
         "dataType"   : "object", "fallback": null
     } },
     "customEvents": { "__meta": {
-        "description": "Custom event subscription flags",
+        "description": "Custom event types to send, by category (see core/customEvents.json)",
         "dataType"   : "object", "fallback": {}
       },
-      "spawn"          : "fields.spawnEvent",
-      "despawn"        : "fields.despawnEvent",
-      "actionChange"   : "fields.actionChangeEvent",
-      "collision"      : "fields.collisionEvent",
-      "groundedChange" : "fields.groundedChangeEvent",
-      "damageReceived" : "fields.damageReceivedEvent",
-      "damageInflicted": "fields.damageInflictedEvent"
+      "Lifetime": { "__meta": {
+          "description": "Lifetime event types",
+          "dataType"   : "array", "fallback": []
+      } },
+      "Physics": { "__meta": {
+          "description": "Physics event types",
+          "dataType"   : "array", "fallback": []
+      } },
+      "State": { "__meta": {
+          "description": "State event types",
+          "dataType"   : "array", "fallback": []
+      } },
+      "Combat": { "__meta": {
+          "description": "Combat event types",
+          "dataType"   : "array", "fallback": []
+      } }
     },
     "model": { "__meta": {
         "description": "Entity model block",
@@ -1684,27 +1886,8 @@
         "description": "Starting collectibles",
         "dataType"   : "number", "fallback": 0, "range": { "min": 0, "max": 100000 }
     } },
-    "customEvents": { "__meta": {
-        "description": "Custom event subscription flags",
-        "dataType"   : "object", "fallback": {}
-      },
-      "spawn"          : "fields.spawnEvent",
-      "despawn"        : "fields.despawnEvent",
-      "actionChange"   : "fields.actionChangeEvent",
-      "collision"      : "fields.collisionEvent",
-      "groundedChange" : "fields.groundedChangeEvent",
-      "damageReceived" : "fields.damageReceivedEvent",
-      "damageInflicted": "fields.damageInflictedEvent",
-      "loop"           : { "__meta": {
-          "description": "Emit loop events when a loop engages or releases",
-          "dataType"   : "boolean", "fallback": false
-      } },
-      "jump": { "__meta": {
-          "description": "Emit jump events when a jump starts or ends",
-          "dataType"   : "boolean", "fallback": false
-      } }
-    },
-    "animations": { "__meta": {
+    "customEvents": "levelEntityBlueprint.customEvents",
+    "animations"  : { "__meta": {
         "description": "Player animation map (helper-normalized)",
         "dataType"   : "object", "fallback": {}
     } }
@@ -1829,6 +2012,15 @@
     } },
     "meta"             : "levelEntityOverride.meta",
     "collisionOverride": "levelEntityBlueprint.collisionOverride",
+    "customEvents"     : { "__meta": {
+        "description": "Custom event types to send, by category; null keeps the template's",
+        "dataType"   : "object", "fallback": null
+      },
+      "Lifetime": "levelEntityBlueprint.customEvents.Lifetime",
+      "Physics" : "levelEntityBlueprint.customEvents.Physics",
+      "State"   : "levelEntityBlueprint.customEvents.State",
+      "Combat"  : "levelEntityBlueprint.customEvents.Combat"
+    },
     "model"            : { "__meta": {
         "description": "Model override block",
         "dataType"   : "object", "fallback": {}
@@ -2437,15 +2629,7 @@
         } }
       }
     },
-    "customEvents": { "__meta": {
-        "description": "Custom event subscription flags",
-        "dataType"   : "object", "fallback": {}
-      },
-      "ended": { "__meta": {
-          "description": "Emit PARTICLES_ENDED once this request's last particle group ends",
-          "dataType"   : "boolean", "fallback": false
-      } }
-    }
+    "customEvents": "levelEntityBlueprint.customEvents"
   },
   "particleRequest": {
     "id": { "__meta": {
@@ -2483,6 +2667,6 @@
       "z": "fields.offsetZ"
     },
     "overrides"   : "particleGenerator.overrides",
-    "customEvents": "particleGenerator.customEvents"
+    "customEvents": "levelEntityBlueprint.customEvents"
   }
 }

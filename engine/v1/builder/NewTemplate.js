@@ -10,7 +10,7 @@ import obstacleTemplates from "./templates/obstacles.json" with { type: "json" }
 import characterTemplates from "./templates/characters.json" with { type: "json" };
 import enemyTemplates from "./templates/enemies.json" with { type: "json" };
 import projectileTemplates from "./templates/projectiles.json" with { type: "json" };
-import { CloneTransform, CloneVector3, MultiplyVector3, ScaleVector3, ToVector3 } from "../math/Vector3.js";
+import { CloneVector3, MultiplyVector3, ScaleVector3, ToVector3 } from "../math/Vector3.js";
 
 /* === TEMPLATE CLONING === */
 // Field-wise clones keep the instanced template singletons pristine across placements.
@@ -49,7 +49,11 @@ function cloneTexture(texture) {
 		base: structuredClone(texture.base),
 		custom: texture.custom.map((decal) => ({
 			...decal,
-			localTransform: CloneTransform(decal.localTransform),
+			localTransform: {
+				position: decal.localTransform.position.clone(),
+				rotation: decal.localTransform.rotation.clone(),       // Note: a single angle, forcing a manual clone
+				scale   : CloneVector3(decal.localTransform.scale),
+			},
 		})),
 	};
 }
@@ -61,7 +65,8 @@ function cloneParticle(particle) {
 		...particle,
 		position : particle.position.clone(),
 		area     : particle.area.clone(),
-		overrides: particle.overrides === null ? null
+		overrides: particle.overrides === null 
+			? null
 			: { ...particle.overrides, velocity: particle.overrides.velocity === null ? null : particle.overrides.velocity.clone() },
 	};
 }
@@ -107,6 +112,7 @@ function expandRepeats(parts) {
 	parts.forEach((part) => {
 		const repeat = part.repeat;
 		delete part.repeat;
+
 		expanded.push(part);
 		if (repeat === null) return;
 
@@ -151,15 +157,13 @@ function ResolveObjectSource(source, role) {
 	const { dimensions, pivot, nullable, detail } = template.shared;
 
 	const resolved = {
-		id,
+		id, position, rotation, nullable, sticky, particle,
 		dimensions    : dimensions.clone(),
-		position, rotation,
 		scale         : source.scale ?? CloneVector3(template.shared.scale),
 		pivot         : pivot.clone(),
 		detail        : structuredClone(detail),
 		collisionShape: source.collisionShape ?? template.shared.collisionShape,
 		mode          : source.mode ?? template.shared.mode,
-		nullable, sticky, particle,
 		parts         : resolveParts(template.parts, source.parts),
 	};
 
@@ -187,16 +191,15 @@ function ResolveEntitySource(source) {
 	if (type === "enemy") meta.aggroRange = (source.meta.aggroRange ?? template.meta.aggroRange).clone();
 
 	return {
-		id, blueprintId, dialogue,
-		...structuredClone({ attacks, animations, customEvents }),
-		type, meta,
+		id, blueprintId, dialogue, type, meta,
+		...structuredClone({ attacks, animations, customEvents: source.customEvents ?? customEvents }),
 		movement         : cloneMovement(template.movement),
 		velocity         : template.velocity.clone(),
 		collisionOverride: { ...(source.collisionOverride ?? template.collisionOverride) },
-		model: {
+		model            : {
 			spawnSurfaceId: source.model.spawnSurfaceId,
-			rootTransform : CloneTransform(rootTransform),
 			parts         : resolveParts(template.model.parts, source.model.parts),
+			rootTransform,
 		},
 	};
 }

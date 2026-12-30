@@ -18,15 +18,7 @@
 		"attacks": [],
 		"animations": {},
 		"collisionOverride": { "physics": "capsule", "hurtbox": "sphere", "hitbox": null },
-		"customEvents": {
-			"spawn": false,
-			"despawn": false,
-			"actionChange": false,
-			"collision": false,
-			"groundedChange": false,
-			"damageReceived": false,
-			"damageInflicted": false
-		},
+		"customEvents": { "Lifetime": [], "Physics": [], "State": [], "Combat": [] },
 		"model": {
 			"spawnSurfaceId": null,
 			"rootTransform": {
@@ -284,15 +276,7 @@
 		"attacks": [],
 		"animations": {},
 		"collisionOverride": { "physics": "auto", "hurtbox": null, "hitbox": null },
-		"customEvents": {
-			"spawn": false,
-			"despawn": false,
-			"actionChange": false,
-			"collision": false,
-			"groundedChange": false,
-			"damageReceived": false,
-			"damageInflicted": false
-		},
+		"customEvents": { "Lifetime": [], "Physics": [], "State": [], "Combat": [] },
 		"model": {
 			"spawnSurfaceId": null,
 			"rootTransform": {
@@ -314,15 +298,12 @@
 					"localRotation": { "x": 0, "y": 0, "z": 0 },
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
-					"primitiveOptions": { "complexity": "high" },
+					"primitiveOptions": { "complexity": "medium" },
 					"texture": {
 						"base": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.46, "g": 0.26, "b": 0.66, "a": 1 }, "secondary": { "r": 0.3, "g": 0.14, "b": 0.48, "a": 1 }, "density": 6, "speckSize": 0.4, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 },
 						"custom": [
-							{ "id": "bellyOpen", "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "circle", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.66, "g": 0.5, "b": 0.82, "a": 1 }, "secondary": { "r": 0.54, "g": 0.36, "b": 0.68, "a": 1 }, "density": 0.28, "speckSize": 0.4, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "front", "sources": null, "localTransform": { "position": { "x": 0, "y": -0.32, "z": 0 }, "rotation": 0, "scale": { "x": 0.85, "y": 0.8, "z": 1 } }, "mutable": false },
-							{ "id": "bellySegment1", "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "circle", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.66, "g": 0.5, "b": 0.82, "a": 1 }, "secondary": { "r": 0.54, "g": 0.36, "b": 0.68, "a": 1 }, "density": 0.28, "speckSize": 0.4, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "front", "sources": null, "localTransform": { "position": { "x": 0, "y": -1, "z": 0 }, "rotation": 0, "scale": { "x": 1.2, "y": 2.1, "z": 1 } }, "mutable": false },
-							{ "id": "bellySegment2", "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "circle", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.66, "g": 0.5, "b": 0.82, "a": 1 }, "secondary": { "r": 0.54, "g": 0.36, "b": 0.68, "a": 1 }, "density": 0.28, "speckSize": 0.4, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "bottom", "sources": null, "localTransform": { "position": { "x": 0, "y": -0.5, "z": 2 }, "rotation": 0, "scale": { "x": 2.1, "y": 4.6, "z": 1 } }, "mutable": false },
-							{ "id": "bellyClose", "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "circle", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.66, "g": 0.5, "b": 0.82, "a": 1 }, "secondary": { "r": 0.54, "g": 0.36, "b": 0.68, "a": 1 }, "density": 0.28, "speckSize": 0.4, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "bottom", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0.2 }, "rotation": 0, "scale": { "x": 0.7, "y": 0.8, "z": 1 } }, "mutable": false },
-							{ "id": "bellyPattern", "decalType": "image", "imagePath": "../../assets/characters/carl/pattern.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "front", "sources": null, "localTransform": { "position": { "x": 0, "y": -0.45, "z": 0 }, "rotation": 0, "scale": { "x": 0.8, "y": 0.75, "z": 1 } } }
+							{ "id": "bellyOpen", "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "pill", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.66, "g": 0.5, "b": 0.82, "a": 1 }, "secondary": { "r": 0.54, "g": 0.36, "b": 0.68, "a": 1 }, "density": 6.72, "speckSize": 3.2, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "front", "sources": null, "localTransform": { "position": { "x": 0, "y": -0.55, "z": 0 }, "rotation": 0, "scale": { "x": 1.05, "y": 1.5, "z": 1 } }, "mutable": false },
+							{ "id": "bellyPattern", "decalType": "image", "imagePath": "../../assets/characters/carl/pattern.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "front", "sources": null, "localTransform": { "position": { "x": 0, "y": -0.38, "z": 0 }, "rotation": 0, "scale": { "x": 0.78, "y": 0.6, "z": 1 } } }
 						]
 					},
 					"detail": { "scatter": [] },
@@ -340,15 +321,15 @@
 					"localRotation": { "x": 0, "y": 0, "z": 0 },
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
-					"primitiveOptions": { "complexity": "high" },
+					"primitiveOptions": { "complexity": "medium" },
 					"texture": {
 						"base": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.46, "g": 0.26, "b": 0.66, "a": 1 }, "secondary": { "r": 0.3, "g": 0.14, "b": 0.48, "a": 1 }, "density": 6, "speckSize": 0.4, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 },
 						"custom": [
-							{ "id": "eyeWhites", "decalType": "image", "imagePath": "../../assets/characters/carl/eyes.png", "sourceType": "local", "opacity": 0.95, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "front", "sources": null, "localTransform": { "position": { "x": 0, "y": -0.04, "z": 0 }, "rotation": 0, "scale": { "x": 0.8, "y": 0.55, "z": 1 } } },
-							{ "id": "leftIris", "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "circle", "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": { "r": 0.2, "g": 0.85, "b": 0.35, "a": 1 }, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "front", "sources": null, "localTransform": { "position": { "x": -0.092, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.06, "y": 0.1, "z": 1 } }, "mutable": false },
-							{ "id": "leftPupil", "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "circle", "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": { "r": 0.05, "g": 0.05, "b": 0.08, "a": 1 }, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "front", "sources": null, "localTransform": { "position": { "x": -0.092, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.03, "y": 0.06, "z": 1 } }, "mutable": false },
-							{ "id": "rightIris", "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "circle", "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": { "r": 0.2, "g": 0.85, "b": 0.35, "a": 1 }, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "front", "sources": null, "localTransform": { "position": { "x": 0.092, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.06, "y": 0.1, "z": 1 } }, "mutable": false },
-							{ "id": "rightPupil", "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "circle", "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": { "r": 0.05, "g": 0.05, "b": 0.08, "a": 1 }, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "front", "sources": null, "localTransform": { "position": { "x": 0.092, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.03, "y": 0.06, "z": 1 } }, "mutable": false }
+							{ "id": "eyeWhites", "decalType": "image", "imagePath": "../../assets/characters/carl/eyes.png", "sourceType": "local", "opacity": 0.95, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "front", "sources": null, "localTransform": { "position": { "x": 0, "y": -0.04, "z": 0 }, "rotation": 0, "scale": { "x": 0.6, "y": 0.45, "z": 1 } } },
+							{ "id": "leftIris", "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "circle", "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": { "r": 0.2, "g": 0.85, "b": 0.35, "a": 1 }, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "front", "sources": null, "localTransform": { "position": { "x": -0.09, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.06, "y": 0.1, "z": 1 } }, "mutable": false },
+							{ "id": "leftPupil", "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "circle", "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": { "r": 0.05, "g": 0.05, "b": 0.08, "a": 1 }, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "front", "sources": null, "localTransform": { "position": { "x": -0.09, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.03, "y": 0.06, "z": 1 } }, "mutable": false },
+							{ "id": "rightIris", "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "circle", "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": { "r": 0.2, "g": 0.85, "b": 0.35, "a": 1 }, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "front", "sources": null, "localTransform": { "position": { "x": 0.09, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.06, "y": 0.1, "z": 1 } }, "mutable": false },
+							{ "id": "rightPupil", "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "circle", "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": { "r": 0.05, "g": 0.05, "b": 0.08, "a": 1 }, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "front", "sources": null, "localTransform": { "position": { "x": 0.09, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.03, "y": 0.06, "z": 1 } }, "mutable": false }
 						]
 					},
 					"detail": { "scatter": [] },
@@ -366,11 +347,11 @@
 					"localRotation": { "x": 0, "y": 0, "z": 0 },
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
-					"primitiveOptions": { "complexity": "high" },
+					"primitiveOptions": { "complexity": "medium" },
 					"texture": {
 						"base": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 6, "speckSize": 0.4, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 },
 						"custom": [
-							{ "id": "mouth", "decalType": "image", "imagePath": "../../assets/characters/carl/mouth_close.png", "sourceType": "local", "opacity": 1, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "front", "sources": null, "localTransform": { "position": { "x": -0.04, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": -0.25, "y": 0.125, "z": 1 } } }
+							{ "id": "mouth", "decalType": "image", "imagePath": "../../assets/characters/carl/mouth_close.png", "sourceType": "local", "opacity": 1, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "front", "sources": null, "localTransform": { "position": { "x": -0.03, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": -0.2, "y": 0.1, "z": 1 } } }
 						]
 					},
 					"detail": { "scatter": [] },
@@ -388,7 +369,7 @@
 					"localRotation": { "x": 0, "y": 0, "z": 0 },
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
-					"primitiveOptions": { "complexity": "high" },
+					"primitiveOptions": { "complexity": "low" },
 					"texture": {
 						"base": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 6, "speckSize": 0.4, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 },
 						"custom": [
@@ -412,16 +393,16 @@
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
 					"primitiveOptions": {
-						"complexity": "high",
+						"complexity": "low",
 						"thickness": 1,
 						"curved": true,
 						"smoothness": 1,
-						"solid": false,
+						"solid": true,
 						"nodes": [
 							{ "dimensions": { "x": 0.035, "y": 1, "z": 0.04 }, "localPosition": { "x": 0.02, "y": 0.02, "z": -0.003 }, "localRotation": { "x": 0, "y": 0, "z": -80 }, "thickness": 0.5, "curved": true, "smoothness": 1 },
-							{ "dimensions": { "x": 0.04, "y": 1, "z": 0.05 }, "localPosition": { "x": 0, "y": 0.08, "z": -0.013 }, "localRotation": { "x": -25, "y": 0, "z": 20 }, "thickness": 0.5, "curved": true, "smoothness": 1 },
-							{ "dimensions": { "x": 0.05, "y": 1, "z": 0.04 }, "localPosition": { "x": -0.17, "y": 0, "z": -0.06 }, "localRotation": { "x": 25, "y": 0, "z": 160 }, "thickness": 0.5, "curved": true, "smoothness": 0.2 },
-							{ "dimensions": { "x": 0.015, "y": 1, "z": 0.02 }, "localPosition": { "x": -0.05, "y": 0.08, "z": 0.02 }, "localRotation": { "x": 0, "y": 0, "z": 40 }, "thickness": 0.4, "curved": false, "smoothness": 0 }
+							{ "dimensions": { "x": 0.04, "y": 1, "z": 0.05 }, "localPosition": { "x": 0, "y": 0.1, "z": -0.013 }, "localRotation": { "x": -25, "y": 0, "z": 20 }, "thickness": 0.5, "curved": true, "smoothness": 1 },
+							{ "dimensions": { "x": 0.05, "y": 1, "z": 0.04 }, "localPosition": { "x": -0.18, "y": 0, "z": -0.06 }, "localRotation": { "x": 25, "y": 0, "z": 160 }, "thickness": 0.5, "curved": true, "smoothness": 0.5 },
+							{ "dimensions": { "x": 0.015, "y": 1, "z": 0.02 }, "localPosition": { "x": -0.08, "y": 0.1, "z": 0.02 }, "localRotation": { "x": 0, "y": 0, "z": 40 }, "thickness": 0.4, "curved": false, "smoothness": 0 }
 						]
 					},
 					"texture": {
@@ -444,16 +425,16 @@
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
 					"primitiveOptions": {
-						"complexity": "high",
+						"complexity": "low",
 						"thickness": 1,
 						"curved": true,
 						"smoothness": 1,
-						"solid": false,
+						"solid": true,
 						"nodes": [
 							{ "dimensions": { "x": 0.035, "y": 1, "z": 0.04 }, "localPosition": { "x": -0.02, "y": 0.02, "z": -0.003 }, "localRotation": { "x": 0, "y": 0, "z": 80 }, "thickness": 1, "curved": true, "smoothness": 1 },
-							{ "dimensions": { "x": 0.04, "y": 1, "z": 0.05 }, "localPosition": { "x": 0, "y": 0.08, "z": -0.013 }, "localRotation": { "x": -25, "y": 0, "z": -20 }, "thickness": 1, "curved": true, "smoothness": 1 },
-							{ "dimensions": { "x": 0.05, "y": 1, "z": 0.04 }, "localPosition": { "x": 0.17, "y": 0, "z": -0.06 }, "localRotation": { "x": 25, "y": 0, "z": -160 }, "thickness": 1, "curved": true, "smoothness": 0.2 },
-							{ "dimensions": { "x": 0.015, "y": 1, "z": 0.02 }, "localPosition": { "x": 0.05, "y": 0.08, "z": 0.02 }, "localRotation": { "x": 0, "y": 0, "z": -40 }, "thickness": 1, "curved": false, "smoothness": 0 }
+							{ "dimensions": { "x": 0.04, "y": 1, "z": 0.05 }, "localPosition": { "x": 0, "y": 0.1, "z": -0.013 }, "localRotation": { "x": -25, "y": 0, "z": -20 }, "thickness": 1, "curved": true, "smoothness": 1 },
+							{ "dimensions": { "x": 0.05, "y": 1, "z": 0.04 }, "localPosition": { "x": 0.18, "y": 0, "z": -0.06 }, "localRotation": { "x": 25, "y": 0, "z": -160 }, "thickness": 1, "curved": true, "smoothness": 0.5 },
+							{ "dimensions": { "x": 0.015, "y": 1, "z": 0.02 }, "localPosition": { "x": 0.08, "y": 0.1, "z": 0.02 }, "localRotation": { "x": 0, "y": 0, "z": -40 }, "thickness": 1, "curved": false, "smoothness": 0 }
 						]
 					},
 					"texture": {
@@ -479,7 +460,7 @@
 					"texture": {
 						"base": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.46, "g": 0.26, "b": 0.66, "a": 1 }, "secondary": { "r": 0.3, "g": 0.14, "b": 0.48, "a": 1 }, "density": 6, "speckSize": 0.4, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 },
 						"custom": [
-							{ "id": "innerEarLeft", "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "triangle", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 0.3, "speckSize": 5, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "front", "sources": null, "localTransform": { "position": { "x": 0, "y": 0.04, "z": 0 }, "rotation": 0, "scale": { "x": 0.1, "y": 0.12, "z": 1 } }, "mutable": false }
+							{ "id": "innerEarLeft", "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "triangle", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 7.2, "speckSize": 40, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "front", "sources": null, "localTransform": { "position": { "x": 0, "y": 0.04, "z": 0 }, "rotation": 0, "scale": { "x": 0.1, "y": 0.12, "z": 1 } }, "mutable": false }
 						]
 					},
 					"detail": { "scatter": [] },
@@ -501,7 +482,7 @@
 					"texture": {
 						"base": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.46, "g": 0.26, "b": 0.66, "a": 1 }, "secondary": { "r": 0.3, "g": 0.14, "b": 0.48, "a": 1 }, "density": 6, "speckSize": 0.4, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 },
 						"custom": [
-							{ "id": "innerEarRight", "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "triangle", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 0.3, "speckSize": 5, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "front", "sources": null, "localTransform": { "position": { "x": 0, "y": 0.04, "z": 0 }, "rotation": 0, "scale": { "x": 0.1, "y": 0.12, "z": 1 } }, "mutable": false }
+							{ "id": "innerEarRight", "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "triangle", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 7.2, "speckSize": 40, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "front", "sources": null, "localTransform": { "position": { "x": 0, "y": 0.04, "z": 0 }, "rotation": 0, "scale": { "x": 0.1, "y": 0.12, "z": 1 } }, "mutable": false }
 						]
 					},
 					"detail": { "scatter": [] },
@@ -519,12 +500,12 @@
 					"localRotation": { "x": 0, "y": 0, "z": 113.7 },
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
-					"primitiveOptions": { "complexity": "high", "rounding": 0.48 },
+					"primitiveOptions": { "complexity": "low", "rounding": 0.48 },
 					"texture": {
 						"base": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.34, "g": 0.3, "b": 0.82, "a": 1 }, "secondary": { "r": 0.22, "g": 0.18, "b": 0.6, "a": 1 }, "density": 6, "speckSize": 0.4, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 },
 						"custom": [
-							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "left", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.3, "y": 0.25, "z": 1 } } },
-							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 0.3, "speckSize": 5, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "right", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.44, "y": 0.42, "z": 1 } }, "mutable": false }
+							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "left", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.15, "y": 0.3, "z": 1 } } },
+							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 7.2, "speckSize": 40, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "right", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.2, "y": 1, "z": 1 } }, "mutable": false }
 						]
 					},
 					"detail": { "scatter": [] },
@@ -542,12 +523,12 @@
 					"localRotation": { "x": 0, "y": 0, "z": 0 },
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
-					"primitiveOptions": { "complexity": "high", "rounding": 0.36 },
+					"primitiveOptions": { "complexity": "low", "rounding": 0.36 },
 					"texture": {
 						"base": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.34, "g": 0.3, "b": 0.82, "a": 1 }, "secondary": { "r": 0.22, "g": 0.18, "b": 0.6, "a": 1 }, "density": 6, "speckSize": 0.4, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 },
 						"custom": [
-							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "left", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.22, "y": 0.25, "z": 1 } } },
-							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 0.3, "speckSize": 5, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "right", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.33, "y": 0.42, "z": 1 } }, "mutable": false }
+							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "left", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.12, "y": 0.275, "z": 1 } } },
+							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 7.2, "speckSize": 40, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "right", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.15, "y": 1, "z": 1 } }, "mutable": false }
 						]
 					},
 					"detail": { "scatter": [] },
@@ -565,12 +546,12 @@
 					"localRotation": { "x": 0, "y": 0, "z": 0 },
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
-					"primitiveOptions": { "complexity": "high", "rounding": 0.24 },
+					"primitiveOptions": { "complexity": "low", "rounding": 0.24 },
 					"texture": {
 						"base": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.34, "g": 0.3, "b": 0.82, "a": 1 }, "secondary": { "r": 0.22, "g": 0.18, "b": 0.6, "a": 1 }, "density": 6, "speckSize": 0.4, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 },
 						"custom": [
-							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "left", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.15, "y": 0.25, "z": 1 } } },
-							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 0.3, "speckSize": 5, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "right", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.22, "y": 0.42, "z": 1 } }, "mutable": false }
+							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "left", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.08, "y": 0.25, "z": 1 } } },
+							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 7.2, "speckSize": 40, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "right", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.1, "y": 1, "z": 1 } }, "mutable": false }
 						]
 					},
 					"detail": { "scatter": [] },
@@ -588,12 +569,12 @@
 					"localRotation": { "x": 0, "y": 0, "z": 90 },
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
-					"primitiveOptions": { "complexity": "high", "rounding": 0.48 },
+					"primitiveOptions": { "complexity": "low", "rounding": 0.48 },
 					"texture": {
 						"base": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.34, "g": 0.3, "b": 0.82, "a": 1 }, "secondary": { "r": 0.22, "g": 0.18, "b": 0.6, "a": 1 }, "density": 6, "speckSize": 0.4, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 },
 						"custom": [
-							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "left", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.3, "y": 0.25, "z": 1 } } },
-							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 0.3, "speckSize": 5, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "right", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.44, "y": 0.42, "z": 1 } }, "mutable": false }
+							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "left", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.15, "y": 0.3, "z": 1 } } },
+							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 7.2, "speckSize": 40, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "right", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.2, "y": 0.42, "z": 1 } }, "mutable": false }
 						]
 					},
 					"detail": { "scatter": [] },
@@ -611,12 +592,12 @@
 					"localRotation": { "x": 0, "y": 0, "z": 0 },
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
-					"primitiveOptions": { "complexity": "high", "rounding": 0.36 },
+					"primitiveOptions": { "complexity": "low", "rounding": 0.36 },
 					"texture": {
 						"base": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.34, "g": 0.3, "b": 0.82, "a": 1 }, "secondary": { "r": 0.22, "g": 0.18, "b": 0.6, "a": 1 }, "density": 6, "speckSize": 0.4, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 },
 						"custom": [
-							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "left", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.22, "y": 0.25, "z": 1 } } },
-							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 0.3, "speckSize": 5, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "right", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.33, "y": 0.42, "z": 1 } }, "mutable": false }
+							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "left", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.12, "y": 0.275, "z": 1 } } },
+							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 7.2, "speckSize": 40, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "right", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.15, "y": 0.42, "z": 1 } }, "mutable": false }
 						]
 					},
 					"detail": { "scatter": [] },
@@ -634,12 +615,12 @@
 					"localRotation": { "x": 0, "y": 0, "z": 0 },
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
-					"primitiveOptions": { "complexity": "high", "rounding": 0.24 },
+					"primitiveOptions": { "complexity": "low", "rounding": 0.24 },
 					"texture": {
 						"base": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.34, "g": 0.3, "b": 0.82, "a": 1 }, "secondary": { "r": 0.22, "g": 0.18, "b": 0.6, "a": 1 }, "density": 6, "speckSize": 0.4, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 },
 						"custom": [
-							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "left", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.15, "y": 0.25, "z": 1 } } },
-							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 0.3, "speckSize": 5, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "right", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.22, "y": 0.42, "z": 1 } }, "mutable": false }
+							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "left", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.08, "y": 0.25, "z": 1 } } },
+							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 7.2, "speckSize": 40, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "right", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.1, "y": 0.42, "z": 1 } }, "mutable": false }
 						]
 					},
 					"detail": { "scatter": [] },
@@ -657,12 +638,12 @@
 					"localRotation": { "x": 0, "y": 0, "z": 66.3 },
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
-					"primitiveOptions": { "complexity": "high", "rounding": 0.48 },
+					"primitiveOptions": { "complexity": "low", "rounding": 0.48 },
 					"texture": {
 						"base": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.34, "g": 0.3, "b": 0.82, "a": 1 }, "secondary": { "r": 0.22, "g": 0.18, "b": 0.6, "a": 1 }, "density": 6, "speckSize": 0.4, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 },
 						"custom": [
-							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "left", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.3, "y": 0.25, "z": 1 } } },
-							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 0.3, "speckSize": 5, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "right", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.44, "y": 0.42, "z": 1 } }, "mutable": false }
+							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "left", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.15, "y": 0.3, "z": 1 } } },
+							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 7.2, "speckSize": 40, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "right", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.2, "y": 0.42, "z": 1 } }, "mutable": false }
 						]
 					},
 					"detail": { "scatter": [] },
@@ -680,12 +661,12 @@
 					"localRotation": { "x": 0, "y": 0, "z": 0 },
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
-					"primitiveOptions": { "complexity": "high", "rounding": 0.36 },
+					"primitiveOptions": { "complexity": "low", "rounding": 0.36 },
 					"texture": {
 						"base": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.34, "g": 0.3, "b": 0.82, "a": 1 }, "secondary": { "r": 0.22, "g": 0.18, "b": 0.6, "a": 1 }, "density": 6, "speckSize": 0.4, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 },
 						"custom": [
-							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "left", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.22, "y": 0.25, "z": 1 } } },
-							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 0.3, "speckSize": 5, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "right", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.33, "y": 0.42, "z": 1 } }, "mutable": false }
+							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "left", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.12, "y": 0.275, "z": 1 } } },
+							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 7.2, "speckSize": 40, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "right", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.15, "y": 0.42, "z": 1 } }, "mutable": false }
 						]
 					},
 					"detail": { "scatter": [] },
@@ -703,12 +684,12 @@
 					"localRotation": { "x": 0, "y": 0, "z": 0 },
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
-					"primitiveOptions": { "complexity": "high", "rounding": 0.24 },
+					"primitiveOptions": { "complexity": "low", "rounding": 0.24 },
 					"texture": {
 						"base": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.34, "g": 0.3, "b": 0.82, "a": 1 }, "secondary": { "r": 0.22, "g": 0.18, "b": 0.6, "a": 1 }, "density": 6, "speckSize": 0.4, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 },
 						"custom": [
-							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "left", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.15, "y": 0.25, "z": 1 } } },
-							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 0.3, "speckSize": 5, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "right", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.22, "y": 0.42, "z": 1 } }, "mutable": false }
+							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "left", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.08, "y": 0.25, "z": 1 } } },
+							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 7.2, "speckSize": 40, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "right", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.1, "y": 0.42, "z": 1 } }, "mutable": false }
 						]
 					},
 					"detail": { "scatter": [] },
@@ -726,12 +707,12 @@
 					"localRotation": { "x": 0, "y": 0, "z": -113.7 },
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
-					"primitiveOptions": { "complexity": "high", "rounding": 0.48 },
+					"primitiveOptions": { "complexity": "low", "rounding": 0.48 },
 					"texture": {
 						"base": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.34, "g": 0.3, "b": 0.82, "a": 1 }, "secondary": { "r": 0.22, "g": 0.18, "b": 0.6, "a": 1 }, "density": 6, "speckSize": 0.4, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 },
 						"custom": [
-							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "right", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.3, "y": 0.25, "z": 1 } } },
-							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 0.3, "speckSize": 5, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "left", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.44, "y": 0.42, "z": 1 } }, "mutable": false }
+							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "right", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.15, "y": 0.3, "z": 1 } } },
+							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 7.2, "speckSize": 40, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "left", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.2, "y": 0.42, "z": 1 } }, "mutable": false }
 						]
 					},
 					"detail": { "scatter": [] },
@@ -749,12 +730,12 @@
 					"localRotation": { "x": 0, "y": 0, "z": 0 },
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
-					"primitiveOptions": { "complexity": "high", "rounding": 0.36 },
+					"primitiveOptions": { "complexity": "low", "rounding": 0.36 },
 					"texture": {
 						"base": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.34, "g": 0.3, "b": 0.82, "a": 1 }, "secondary": { "r": 0.22, "g": 0.18, "b": 0.6, "a": 1 }, "density": 6, "speckSize": 0.4, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 },
 						"custom": [
-							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "right", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.22, "y": 0.25, "z": 1 } } },
-							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 0.3, "speckSize": 5, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "left", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.33, "y": 0.42, "z": 1 } }, "mutable": false }
+							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "right", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.12, "y": 0.275, "z": 1 } } },
+							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 7.2, "speckSize": 40, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "left", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.15, "y": 0.42, "z": 1 } }, "mutable": false }
 						]
 					},
 					"detail": { "scatter": [] },
@@ -772,12 +753,12 @@
 					"localRotation": { "x": 0, "y": 0, "z": 0 },
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
-					"primitiveOptions": { "complexity": "high", "rounding": 0.24 },
+					"primitiveOptions": { "complexity": "low", "rounding": 0.24 },
 					"texture": {
 						"base": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.34, "g": 0.3, "b": 0.82, "a": 1 }, "secondary": { "r": 0.22, "g": 0.18, "b": 0.6, "a": 1 }, "density": 6, "speckSize": 0.4, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 },
 						"custom": [
-							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "right", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.15, "y": 0.25, "z": 1 } } },
-							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 0.3, "speckSize": 5, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "left", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.22, "y": 0.42, "z": 1 } }, "mutable": false }
+							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "right", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.08, "y": 0.25, "z": 1 } } },
+							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 7.2, "speckSize": 40, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "left", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.1, "y": 0.42, "z": 1 } }, "mutable": false }
 						]
 					},
 					"detail": { "scatter": [] },
@@ -795,12 +776,12 @@
 					"localRotation": { "x": 0, "y": 0, "z": -90 },
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
-					"primitiveOptions": { "complexity": "high", "rounding": 0.48 },
+					"primitiveOptions": { "complexity": "low", "rounding": 0.48 },
 					"texture": {
 						"base": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.34, "g": 0.3, "b": 0.82, "a": 1 }, "secondary": { "r": 0.22, "g": 0.18, "b": 0.6, "a": 1 }, "density": 6, "speckSize": 0.4, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 },
 						"custom": [
-							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "right", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.3, "y": 0.25, "z": 1 } } },
-							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 0.3, "speckSize": 5, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "left", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.44, "y": 0.42, "z": 1 } }, "mutable": false }
+							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "right", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.15, "y": 0.3, "z": 1 } } },
+							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 7.2, "speckSize": 40, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "left", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.2, "y": 0.42, "z": 1 } }, "mutable": false }
 						]
 					},
 					"detail": { "scatter": [] },
@@ -818,12 +799,12 @@
 					"localRotation": { "x": 0, "y": 0, "z": 0 },
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
-					"primitiveOptions": { "complexity": "high", "rounding": 0.36 },
+					"primitiveOptions": { "complexity": "low", "rounding": 0.36 },
 					"texture": {
 						"base": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.34, "g": 0.3, "b": 0.82, "a": 1 }, "secondary": { "r": 0.22, "g": 0.18, "b": 0.6, "a": 1 }, "density": 6, "speckSize": 0.4, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 },
 						"custom": [
-							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "right", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.22, "y": 0.25, "z": 1 } } },
-							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 0.3, "speckSize": 5, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "left", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.33, "y": 0.42, "z": 1 } }, "mutable": false }
+							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "right", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.12, "y": 0.275, "z": 1 } } },
+							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 7.2, "speckSize": 40, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "left", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.15, "y": 0.42, "z": 1 } }, "mutable": false }
 						]
 					},
 					"detail": { "scatter": [] },
@@ -841,12 +822,12 @@
 					"localRotation": { "x": 0, "y": 0, "z": 0 },
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
-					"primitiveOptions": { "complexity": "high", "rounding": 0.24 },
+					"primitiveOptions": { "complexity": "low", "rounding": 0.24 },
 					"texture": {
 						"base": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.34, "g": 0.3, "b": 0.82, "a": 1 }, "secondary": { "r": 0.22, "g": 0.18, "b": 0.6, "a": 1 }, "density": 6, "speckSize": 0.4, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 },
 						"custom": [
-							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "right", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.15, "y": 0.25, "z": 1 } } },
-							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 0.3, "speckSize": 5, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "left", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.22, "y": 0.42, "z": 1 } }, "mutable": false }
+							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "right", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.08, "y": 0.25, "z": 1 } } },
+							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 7.2, "speckSize": 40, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "left", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.1, "y": 0.42, "z": 1 } }, "mutable": false }
 						]
 					},
 					"detail": { "scatter": [] },
@@ -864,12 +845,12 @@
 					"localRotation": { "x": 0, "y": 0, "z": -66.3 },
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
-					"primitiveOptions": { "complexity": "high", "rounding": 0.48 },
+					"primitiveOptions": { "complexity": "low", "rounding": 0.48 },
 					"texture": {
 						"base": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.34, "g": 0.3, "b": 0.82, "a": 1 }, "secondary": { "r": 0.22, "g": 0.18, "b": 0.6, "a": 1 }, "density": 6, "speckSize": 0.4, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 },
 						"custom": [
-							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "right", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.3, "y": 0.25, "z": 1 } } },
-							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 0.3, "speckSize": 5, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "left", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.44, "y": 0.42, "z": 1 } }, "mutable": false }
+							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "right", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.15, "y": 0.3, "z": 1 } } },
+							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 7.2, "speckSize": 40, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "left", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.2, "y": 0.42, "z": 1 } }, "mutable": false }
 						]
 					},
 					"detail": { "scatter": [] },
@@ -887,12 +868,12 @@
 					"localRotation": { "x": 0, "y": 0, "z": 0 },
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
-					"primitiveOptions": { "complexity": "high", "rounding": 0.36 },
+					"primitiveOptions": { "complexity": "low", "rounding": 0.36 },
 					"texture": {
 						"base": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.34, "g": 0.3, "b": 0.82, "a": 1 }, "secondary": { "r": 0.22, "g": 0.18, "b": 0.6, "a": 1 }, "density": 6, "speckSize": 0.4, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 },
 						"custom": [
-							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "right", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.22, "y": 0.25, "z": 1 } } },
-							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 0.3, "speckSize": 5, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "left", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.33, "y": 0.42, "z": 1 } }, "mutable": false }
+							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "right", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.12, "y": 0.275, "z": 1 } } },
+							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 7.2, "speckSize": 40, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "left", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.15, "y": 0.42, "z": 1 } }, "mutable": false }
 						]
 					},
 					"detail": { "scatter": [] },
@@ -910,12 +891,12 @@
 					"localRotation": { "x": 0, "y": 0, "z": 0 },
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
-					"primitiveOptions": { "complexity": "high", "rounding": 0.24 },
+					"primitiveOptions": { "complexity": "low", "rounding": 0.24 },
 					"texture": {
 						"base": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.34, "g": 0.3, "b": 0.82, "a": 1 }, "secondary": { "r": 0.22, "g": 0.18, "b": 0.6, "a": 1 }, "density": 6, "speckSize": 0.4, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 },
 						"custom": [
-							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "right", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.15, "y": 0.25, "z": 1 } } },
-							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 0.3, "speckSize": 5, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "left", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.22, "y": 0.42, "z": 1 } }, "mutable": false }
+							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "right", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.08, "y": 0.25, "z": 1 } } },
+							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 7.2, "speckSize": 40, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "left", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.1, "y": 0.42, "z": 1 } }, "mutable": false }
 						]
 					},
 					"detail": { "scatter": [] },
@@ -933,12 +914,12 @@
 					"localRotation": { "x": -112.6, "y": 0, "z": 36.2 },
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
-					"primitiveOptions": { "complexity": "high", "rounding": 0.48 },
+					"primitiveOptions": { "complexity": "low", "rounding": 0.48 },
 					"texture": {
 						"base": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.34, "g": 0.3, "b": 0.82, "a": 1 }, "secondary": { "r": 0.22, "g": 0.18, "b": 0.6, "a": 1 }, "density": 6, "speckSize": 0.4, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 },
 						"custom": [
-							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "back", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.3, "y": 0.25, "z": 1 } } },
-							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 0.3, "speckSize": 5, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "front", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.44, "y": 0.42, "z": 1 } }, "mutable": false }
+							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "back", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.15, "y": 0.3, "z": 1 } } },
+							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 7.2, "speckSize": 40, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "front", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.2, "y": 0.42, "z": 1 } }, "mutable": false }
 						]
 					},
 					"detail": { "scatter": [] },
@@ -956,12 +937,12 @@
 					"localRotation": { "x": 0, "y": 0, "z": 0 },
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
-					"primitiveOptions": { "complexity": "high", "rounding": 0.36 },
+					"primitiveOptions": { "complexity": "low", "rounding": 0.36 },
 					"texture": {
 						"base": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.34, "g": 0.3, "b": 0.82, "a": 1 }, "secondary": { "r": 0.22, "g": 0.18, "b": 0.6, "a": 1 }, "density": 6, "speckSize": 0.4, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 },
 						"custom": [
-							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "back", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.22, "y": 0.25, "z": 1 } } },
-							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 0.3, "speckSize": 5, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "front", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.33, "y": 0.42, "z": 1 } }, "mutable": false }
+							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "back", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.12, "y": 0.275, "z": 1 } } },
+							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 7.2, "speckSize": 40, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "front", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.15, "y": 0.42, "z": 1 } }, "mutable": false }
 						]
 					},
 					"detail": { "scatter": [] },
@@ -979,12 +960,12 @@
 					"localRotation": { "x": 0, "y": 0, "z": 0 },
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
-					"primitiveOptions": { "complexity": "high", "rounding": 0.24 },
+					"primitiveOptions": { "complexity": "low", "rounding": 0.24 },
 					"texture": {
 						"base": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.34, "g": 0.3, "b": 0.82, "a": 1 }, "secondary": { "r": 0.22, "g": 0.18, "b": 0.6, "a": 1 }, "density": 6, "speckSize": 0.4, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 },
 						"custom": [
-							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "back", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.15, "y": 0.25, "z": 1 } } },
-							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 0.3, "speckSize": 5, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "front", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.22, "y": 0.42, "z": 1 } }, "mutable": false }
+							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "back", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.08, "y": 0.25, "z": 1 } } },
+							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 7.2, "speckSize": 40, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "front", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.1, "y": 0.42, "z": 1 } }, "mutable": false }
 						]
 					},
 					"detail": { "scatter": [] },
@@ -1002,12 +983,12 @@
 					"localRotation": { "x": -59.8, "y": 0, "z": 0 },
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
-					"primitiveOptions": { "complexity": "high", "rounding": 0.48 },
+					"primitiveOptions": { "complexity": "low", "rounding": 0.48 },
 					"texture": {
 						"base": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.34, "g": 0.3, "b": 0.82, "a": 1 }, "secondary": { "r": 0.22, "g": 0.18, "b": 0.6, "a": 1 }, "density": 6, "speckSize": 0.4, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 },
 						"custom": [
-							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "back", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.3, "y": 0.25, "z": 1 } } },
-							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 0.3, "speckSize": 5, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "front", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.44, "y": 0.42, "z": 1 } }, "mutable": false }
+							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "back", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.15, "y": 0.3, "z": 1 } } },
+							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 7.2, "speckSize": 40, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "front", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.2, "y": 0.42, "z": 1 } }, "mutable": false }
 						]
 					},
 					"detail": { "scatter": [] },
@@ -1025,12 +1006,12 @@
 					"localRotation": { "x": 0, "y": 0, "z": 0 },
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
-					"primitiveOptions": { "complexity": "high", "rounding": 0.36 },
+					"primitiveOptions": { "complexity": "low", "rounding": 0.36 },
 					"texture": {
 						"base": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.34, "g": 0.3, "b": 0.82, "a": 1 }, "secondary": { "r": 0.22, "g": 0.18, "b": 0.6, "a": 1 }, "density": 6, "speckSize": 0.4, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 },
 						"custom": [
-							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "back", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.22, "y": 0.25, "z": 1 } } },
-							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 0.3, "speckSize": 5, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "front", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.33, "y": 0.42, "z": 1 } }, "mutable": false }
+							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "back", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.12, "y": 0.275, "z": 1 } } },
+							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 7.2, "speckSize": 40, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "front", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.15, "y": 0.42, "z": 1 } }, "mutable": false }
 						]
 					},
 					"detail": { "scatter": [] },
@@ -1048,12 +1029,12 @@
 					"localRotation": { "x": 0, "y": 0, "z": 0 },
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
-					"primitiveOptions": { "complexity": "high", "rounding": 0.24 },
+					"primitiveOptions": { "complexity": "low", "rounding": 0.24 },
 					"texture": {
 						"base": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.34, "g": 0.3, "b": 0.82, "a": 1 }, "secondary": { "r": 0.22, "g": 0.18, "b": 0.6, "a": 1 }, "density": 6, "speckSize": 0.4, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 },
 						"custom": [
-							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "back", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.15, "y": 0.25, "z": 1 } } },
-							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 0.3, "speckSize": 5, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "front", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.22, "y": 0.42, "z": 1 } }, "mutable": false }
+							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "back", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.08, "y": 0.25, "z": 1 } } },
+							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 7.2, "speckSize": 40, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "front", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.1, "y": 0.42, "z": 1 } }, "mutable": false }
 						]
 					},
 					"detail": { "scatter": [] },
@@ -1071,12 +1052,12 @@
 					"localRotation": { "x": -112.6, "y": 0, "z": -36.2 },
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
-					"primitiveOptions": { "complexity": "high", "rounding": 0.48 },
+					"primitiveOptions": { "complexity": "low", "rounding": 0.48 },
 					"texture": {
 						"base": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.34, "g": 0.3, "b": 0.82, "a": 1 }, "secondary": { "r": 0.22, "g": 0.18, "b": 0.6, "a": 1 }, "density": 6, "speckSize": 0.4, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 },
 						"custom": [
-							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "back", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.3, "y": 0.25, "z": 1 } } },
-							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 0.3, "speckSize": 5, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "front", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.44, "y": 0.42, "z": 1 } }, "mutable": false }
+							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "back", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.15, "y": 0.3, "z": 1 } } },
+							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 7.2, "speckSize": 40, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "front", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.2, "y": 0.42, "z": 1 } }, "mutable": false }
 						]
 					},
 					"detail": { "scatter": [] },
@@ -1094,12 +1075,12 @@
 					"localRotation": { "x": 0, "y": 0, "z": 0 },
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
-					"primitiveOptions": { "complexity": "high", "rounding": 0.36 },
+					"primitiveOptions": { "complexity": "low", "rounding": 0.36 },
 					"texture": {
 						"base": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.34, "g": 0.3, "b": 0.82, "a": 1 }, "secondary": { "r": 0.22, "g": 0.18, "b": 0.6, "a": 1 }, "density": 6, "speckSize": 0.4, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 },
 						"custom": [
-							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "back", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.22, "y": 0.25, "z": 1 } } },
-							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 0.3, "speckSize": 5, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "front", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.33, "y": 0.42, "z": 1 } }, "mutable": false }
+							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "back", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.12, "y": 0.275, "z": 1 } } },
+							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 7.2, "speckSize": 40, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "front", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.15, "y": 0.42, "z": 1 } }, "mutable": false }
 						]
 					},
 					"detail": { "scatter": [] },
@@ -1117,12 +1098,12 @@
 					"localRotation": { "x": 0, "y": 0, "z": 0 },
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
-					"primitiveOptions": { "complexity": "high", "rounding": 0.24 },
+					"primitiveOptions": { "complexity": "low", "rounding": 0.24 },
 					"texture": {
 						"base": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.34, "g": 0.3, "b": 0.82, "a": 1 }, "secondary": { "r": 0.22, "g": 0.18, "b": 0.6, "a": 1 }, "density": 6, "speckSize": 0.4, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 },
 						"custom": [
-							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "back", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.15, "y": 0.25, "z": 1 } } },
-							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 0.3, "speckSize": 5, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "front", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.22, "y": 0.42, "z": 1 } }, "mutable": false }
+							{ "id": "suckers", "decalType": "image", "imagePath": "../../assets/characters/carl/suckers_4x2.png", "sourceType": "local", "opacity": 0.7, "shape": null, "texture": { "compositeMode": null, "id": "none", "shape": null, "primary": null, "secondary": null, "density": 1, "speckSize": 1, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "back", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.08, "y": 0.25, "z": 1 } } },
+							{ "id": null, "decalType": "shape", "imagePath": null, "sourceType": null, "shape": "square", "texture": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 7.2, "speckSize": 40, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 }, "side": "front", "sources": null, "localTransform": { "position": { "x": 0, "y": 0, "z": 0 }, "rotation": 0, "scale": { "x": 0.1, "y": 0.42, "z": 1 } }, "mutable": false }
 						]
 					},
 					"detail": { "scatter": [] },
@@ -1135,12 +1116,12 @@
 					"anchorPoint": "top",
 					"attachmentPoint": "bottom",
 					"shape": "cylinder",
-					"dimensions": { "x": 0.14, "y": 0.18, "z": 0.14 },
-					"localPosition": { "x": -0.15, "y": 0.05, "z": 0 },
+					"dimensions": { "x": 0.14, "y": 0.19, "z": 0.14 },
+					"localPosition": { "x": -0.15, "y": 0.06, "z": 0 },
 					"localRotation": { "x": 0, "y": 0, "z": 0 },
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
-					"primitiveOptions": { "complexity": "high" },
+					"primitiveOptions": { "complexity": "low" },
 					"texture": {
 						"base": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 6, "speckSize": 0.4, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 },
 						"custom": []
@@ -1156,7 +1137,7 @@
 					"attachmentPoint": "front",
 					"shape": "capsule",
 					"dimensions": { "x": 0.06, "y": 0.15, "z": 0.05 },
-					"localPosition": { "x": -0.035, "y": -0.065, "z": 0.1 },
+					"localPosition": { "x": -0.035, "y": -0.07, "z": 0.1 },
 					"localRotation": { "x": 90, "y": 0, "z": 0 },
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
@@ -1176,7 +1157,7 @@
 					"attachmentPoint": "front",
 					"shape": "capsule",
 					"dimensions": { "x": 0.06, "y": 0.15, "z": 0.05 },
-					"localPosition": { "x": 0, "y": -0.065, "z": 0.1 },
+					"localPosition": { "x": 0, "y": -0.07, "z": 0.1 },
 					"localRotation": { "x": 90, "y": 0, "z": 0 },
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
@@ -1196,7 +1177,7 @@
 					"attachmentPoint": "front",
 					"shape": "capsule",
 					"dimensions": { "x": 0.06, "y": 0.15, "z": 0.05 },
-					"localPosition": { "x": 0.035, "y": -0.065, "z": 0.1 },
+					"localPosition": { "x": 0.035, "y": -0.07, "z": 0.1 },
 					"localRotation": { "x": 90, "y": 0, "z": 0 },
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
@@ -1215,8 +1196,8 @@
 					"anchorPoint": "top",
 					"attachmentPoint": "bottom",
 					"shape": "cylinder",
-					"dimensions": { "x": 0.14, "y": 0.18, "z": 0.14 },
-					"localPosition": { "x": 0.1, "y": 0.05, "z": 0 },
+					"dimensions": { "x": 0.14, "y": 0.19, "z": 0.14 },
+					"localPosition": { "x": 0.15, "y": 0.06, "z": 0 },
 					"localRotation": { "x": 0, "y": 0, "z": 0 },
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
@@ -1236,7 +1217,7 @@
 					"attachmentPoint": "front",
 					"shape": "capsule",
 					"dimensions": { "x": 0.06, "y": 0.15, "z": 0.05 },
-					"localPosition": { "x": -0.035, "y": -0.065, "z": 0.1 },
+					"localPosition": { "x": -0.035, "y": -0.07, "z": 0.1 },
 					"localRotation": { "x": 90, "y": 0, "z": 0 },
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
@@ -1256,7 +1237,7 @@
 					"attachmentPoint": "front",
 					"shape": "capsule",
 					"dimensions": { "x": 0.06, "y": 0.15, "z": 0.05 },
-					"localPosition": { "x": 0, "y": -0.065, "z": 0.1 },
+					"localPosition": { "x": 0, "y": -0.07, "z": 0.1 },
 					"localRotation": { "x": 90, "y": 0, "z": 0 },
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
@@ -1276,11 +1257,11 @@
 					"attachmentPoint": "front",
 					"shape": "capsule",
 					"dimensions": { "x": 0.06, "y": 0.15, "z": 0.05 },
-					"localPosition": { "x": 0.035, "y": -0.065, "z": 0.1 },
+					"localPosition": { "x": 0.035, "y": -0.07, "z": 0.1 },
 					"localRotation": { "x": 90, "y": 0, "z": 0 },
 					"localScale": { "x": 1, "y": 1, "z": 1 },
 					"pivot": { "x": 0, "y": 0, "z": 0 },
-					"primitiveOptions": { "complexity": "high", "rounding": 0.3333 },
+					"primitiveOptions": { "complexity": "low", "rounding": 0.3333 },
 					"texture": {
 						"base": { "compositeMode": null, "id": "rubber-skin", "shape": null, "primary": { "r": 0.62, "g": 0.44, "b": 0.78, "a": 1 }, "secondary": { "r": 0.5, "g": 0.32, "b": 0.64, "a": 1 }, "density": 6, "speckSize": 0.4, "animated": false, "holdTimeSpeed": 1, "blendTimeSpeed": 1 },
 						"custom": []

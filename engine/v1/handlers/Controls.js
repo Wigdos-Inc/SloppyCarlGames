@@ -2,40 +2,46 @@
 
 // Allows creating, tracking, and clearing input event listeners.
 
-import { Cache, Log, SendEvent } from "../core/meta.js";
+import { AssignFields, Cache, Log, SendEvent } from "../core/meta.js";
 import { CONFIG } from "../core/config.js";
-import { GetActiveLevel, ToggleLevelLoopPause } from "./game/Level.js";
+import { GetScene, ToggleLevelLoopPause } from "./game/Level.js";
 import { IsSimulatorActive, HandleSimulatorInput } from "./game/Simulator.js";
 import { HandleCameraInput } from "../camera/Master.js";
 import { HandleUiAction, ResolvePrecomputedAction } from "./UI.js";
 import { TriggerPlayerDeath } from "../player/Master.js";
 
-const eventTypes = {
-	pointerover: false,
-	pointerout: false,
-	click: false,
-	pointerdown: false,
-	pointerup: false,
-	keydown: false,
-	keyup: false,
-	wheel: false,
-	input: false,
-	change: false,
-	mousemove: false,
+const eventTypes = AssignFields(false, 
+	"pointerover", "pointerout", "click", "pointerdown", "pointerup",
+	"keydown", "keyup", "wheel", "input", "change", "mousemove"
+);
+
+// The log channel for each input event.
+const logChannels = {
+	pointerover: "Controls.Hover",
+	pointerout : "Controls.Hover",
+	mousemove  : "Controls.Hover",
+	click      : "Controls.Click",
+	pointerdown: "Controls.Click",
+	pointerup  : "Controls.Click",
+	input      : "Controls.Click",
+	change     : "Controls.Click",
+	keydown    : "Controls.Key",
+	keyup      : "Controls.Key",
+	wheel      : "Controls",
 };
 
 const directEventNameMap = {
-	onClick: "click",
-	onInput: "input",
-	onChange: "change",
+	onClick      : "click",
+	onInput      : "input",
+	onChange     : "change",
 	onPointerover: "pointerover",
-	onPointerout: "pointerout",
+	onPointerout : "pointerout",
 	onPointerdown: "pointerdown",
-	onPointerup: "pointerup",
-	onKeydown: "keydown",
-	onKeyup: "keyup",
-	onWheel: "wheel",
-	onMousemove: "mousemove",
+	onPointerup  : "pointerup",
+	onKeydown    : "keydown",
+	onKeyup      : "keyup",
+	onWheel      : "wheel",
+	onMousemove  : "mousemove",
 };
 
 const ResetEventTypes = () => Object.keys(eventTypes).forEach(key => eventTypes[key] = false);
@@ -151,7 +157,7 @@ function StartInputRouter(target) {
 
 	const handler = (event) => {
 		const targetId = event.target?.id ?? null;
-		const activeLevel = GetActiveLevel();
+		const activeLevel = GetScene();
 		const levelIsLoaded = Boolean(activeLevel);
 		let consumed = false;
 
@@ -164,7 +170,7 @@ function StartInputRouter(target) {
 						"ENGINE",
 						`Input action handled: ${event.type} ${targetId || "document"}`,
 						"log",
-						"Controls"
+						logChannels[event.type]
 					);
 					return;
 				}
@@ -189,7 +195,7 @@ function StartInputRouter(target) {
 				"ENGINE",
 				`Input action handled: ${event.type} ${targetId ? `on ${targetId}` : ""}`,
 				"log",
-				"Controls"
+				logChannels[event.type]
 			);
 			return;
 		}

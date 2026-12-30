@@ -29,8 +29,11 @@
                     "camera": {
                         "activeSet": "custom",
                         "situations": { "slowMovement": "orbitCam" },
-                        "distance": { "min": 2.5, "default": 5, "max": 10 },
-                        "heightOffset": 1.5,
+                        "orbitCam": {
+                            "distance": { "min": 2.5, "default": 5, "max": 10 },
+                            "heightOffset": 1.5,
+                            "addons": [{ "id": "blockerFade" }]
+                        },
                         "levelOpening": {
                             "startPosition": { "x": 60, "y": 52, "z": 112 }
                         }
@@ -43,7 +46,7 @@
                             "scale": { "x": 1, "y": 1, "z": 1 }
                         },
                         "customEvents": {
-                            "collision": true
+                            "Physics": ["collision"]
                         }
                     },
                     "terrain": {
@@ -793,8 +796,11 @@
                     "camera": {
                         "activeSet": "custom",
                         "situations": { "slowMovement": "orbitCam" },
-                        "distance": { "min": 2.5, "default": 5, "max": 10 },
-                        "heightOffset": 2,
+                        "orbitCam": {
+                            "distance": { "min": 2.5, "default": 5, "max": 10 },
+                            "heightOffset": 2,
+                            "addons": [{ "id": "blockerZoom" }]
+                        },
                         "levelOpening": {
                             "startPosition": { "x": 12, "y": 4.5, "z": 24 }
                         }

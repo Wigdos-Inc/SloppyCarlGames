@@ -17,7 +17,7 @@ function raisePartPosition(pos, dimY, scaleY) {
 
 function buildSingleTerrain(source, world, faceTextureStore) {
 	raisePartPosition(source.position, source.dimensions.y, source.scale.y);
-	const mesh = BuildObject({ ...source, role: "terrain", textureScale: world.textureScale, faceTextureStore }).mesh;
+	const mesh = BuildObject({ ...source, role: "terrain", textureScale: world.textureScale, faceTextureStore });
 	return [mesh];
 }
 
@@ -30,18 +30,15 @@ function buildTerrainParts(source, world, faceTextureStore) {
 		const { localScale, localPosition, dimensions, localRotation } = part;
 		const scale = MultiplyVector3(rootScale, localScale);
 
-		const mesh = BuildObject({
+		return BuildObject({
 			...part,
-			id    : `${source.id}:${part.id}`,
+			id      : `${source.id}:${part.id}`,
 			position: raisePartPosition(rootPos.clone().add(MultiplyVector3(localPosition, rootScale)), dimensions.y, scale.y), 
 			rotation: rootRot.clone().add(localRotation), 
-			scale, pivot,
-			detail: { scatter: part.detail.scatter.length > 0 ? part.detail.scatter : (partIndex === 0 ? source.detail.scatter : []) },
-			role  : "terrain",
-			collisionShape, mode, nullable, sticky, textureScale, faceTextureStore,
-		}).mesh;
-
-		return mesh;
+			detail  : { scatter: part.detail.scatter.length > 0 ? part.detail.scatter : (partIndex === 0 ? source.detail.scatter : []) },
+			role    : "terrain",
+			collisionShape, mode, nullable, sticky, textureScale, faceTextureStore, scale, pivot,
+		});
 	});
 }
 
@@ -55,9 +52,8 @@ function BuildTerrain(objects, world, faceTextureStore) {
 		for (const mesh of built) meshes.push(mesh);
 	});
 
-	const terrain     = meshes.filter((mesh) => mesh.meta.mode !== "void");
-	const voidTerrain = meshes.filter((mesh) => mesh.meta.mode === "void");
-	if (terrain.length > 0) Log("ENGINE", `Terrain object group created: count=${terrain.length}`, "log", "Level");
+	const terrain = meshes.filter((mesh) => mesh.meta.mode !== "void"), voidTerrain = meshes.filter((mesh) => mesh.meta.mode === "void");
+	if (terrain.length > 0) Log("ENGINE", `Terrain object group created: ${terrain.length} parts`, "log", "Level");
 
 	return { terrain, voidTerrain, meshes };
 }

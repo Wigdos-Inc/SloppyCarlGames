@@ -31,9 +31,9 @@
 					},
 					"camera": {
 						"activeSet": "carlCamSet",
-						"distance": {"min":3,"default":6,"max":12},
-						"heightOffset": 1.5,
-						"aimHeight": 1.2,
+						"chaseCam": { "distance": {"min":3,"default":6,"max":12}, "heightOffset": 1.5, "aimHeight": 1.2 },
+						"sideCam":  { "distance": {"min":3,"default":6,"max":12}, "heightOffset": 1.5, "aimHeight": 1.2 },
+						"orbitCam": { "distance": {"min":3,"default":6,"max":12}, "heightOffset": 1.5, "aimHeight": 1.2 },
 						"levelOpening": {
 							"startPosition": {"x":650,"y":30,"z":561.127}
 						}

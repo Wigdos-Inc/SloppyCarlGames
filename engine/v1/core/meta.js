@@ -5,45 +5,29 @@
 /* === IMPORTS === */
 // Engine configuration access.
 
-import { StopAllAudio } from "../handlers/Sound.js";
+import { StopAll } from "../handlers/Sound.js";
 import { CONFIG } from "./config.js";
 
-/* === SESSION === */
-// Persistence helpers for same-tab navigation.
+/* === STORAGE === */
+// Reads and writes JSON in the browser's storage.
 
-const SESSION_KEYS = {
-  Cache: "ENGINE_CACHE",
-  SplashPlayed: "ENGINE_SPLASH_PLAYED",
+function accessStore(store) {
+  return {
+    get: (key)        => JSON.parse(store.getItem(key)),
+    set: (key, value) => store.setItem(key, JSON.stringify(value)),
+  };
+}
+
+// Note: Every game on a site shares Local. Clearing it would wipe them all.
+const STORAGE = {
+  Keys: {
+    Cache       : "ENGINE_CACHE",
+    SplashPlayed: "ENGINE_SPLASH_PLAYED",
+    Settings    : "ENGINE_SETTINGS",
+  },
+  Local  : accessStore(localStorage),
+  Session: { ...accessStore(sessionStorage), clear: () => sessionStorage.clear() },
 };
-
-function ReadFromSession(key) {
-  try {
-    const raw = sessionStorage.getItem(key);
-    if (!raw) return null;
-    return JSON.parse(raw);
-  } catch (error) {
-    Log("ENGINE", `Couldn't read from "${key}" sessionStorage.\n\nError:\n${error}`, "error", "Meta");
-    return null;
-  }
-}
-
-function PushToSession(key, value) {
-  try {
-    sessionStorage.setItem(key, JSON.stringify(value));
-  } catch (error) {
-    Log("ENGINE", `Couldn't push to "${key}" sessionStorage.\n\nError:\n${error}`, "error", "Meta");
-    void error;
-  }
-  return value;
-}
-
-function clearSessionStorage() {
-  try { sessionStorage.clear(); } 
-  catch (error) {
-    Log("ENGINE", `Couldn't clear sessionStorage.\n\nError:\n${error}`, "error", "Meta");
-    void error;
-  }
-}
 
 /* === STATE === */
 // Stored log history.
@@ -57,10 +41,10 @@ const logs = {
 }
 
 // Cache last known payloads for quick lookups.
-const Cache = ReadFromSession(SESSION_KEYS.Cache) ?? {
+const Cache = STORAGE.Session.get(STORAGE.Keys.Cache) ?? {
   UI: {
-    lastPayload: null,
-    screenID: null,
+    lastPayload : null,
+    screenID    : null,
     elementIndex: {},
     uiRuntime: {
       hoverOverMap: {},
@@ -76,157 +60,99 @@ const Cache = ReadFromSession(SESSION_KEYS.Cache) ?? {
 }
 
 const Wait = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
-const IsPointerLocked = () => Boolean(document.pointerLockElement);
 
-function RequestPointerLock(targetElement) {
-  const element = targetElement || document.getElementById("engine-level-root-canvas") || document.body;
-  element.requestPointerLock()?.catch(() => {});
-  Log("ENGINE", "Pointer lock requested.", "log", "Meta")
-  return true;
-}
+// Pointer lock controls for the level canvas.
+const Pointer = {
+  IsLocked   : () => Boolean(document.pointerLockElement),
+  RequestLock: function(target) {
+    const element = target || document.getElementById("engine-level-root-canvas") || document.body;
+    element.requestPointerLock()?.catch(() => {});
+    Log("ENGINE", "Pointer lock requested.", "log", "Meta")
+    return true;
+  },
+  ReleaseLock: function() {
+    if (!this.IsLocked()) return true;
+	  document.exitPointerLock();
+	  Log("ENGINE", "Pointer lock released.", "log", "Meta");
+	  return true;
+  },
+};
 
-function ReleasePointerLock() {
-	if (!IsPointerLocked()) return true;
-	document.exitPointerLock();
-	Log("ENGINE", "Pointer lock released.", "log", "Meta");
-	return true;
-}
+// Make a word's first letter uppercase.
+const Capitalize = (name) => name.charAt(0).toUpperCase() + name.slice(1);
 
-/* === DEBUG CHECKS === */
-// Gate logging based on debug flags.
-function resolveControlsSubtypeFromMessage(message) {
-  const lower = message.toLowerCase();
-  let eventType = null;
 
-  const userInputMatch = lower.match(/user input:\s*([a-z]+)/);
-  if (userInputMatch && userInputMatch[1]) eventType = userInputMatch[1];
+/* === LOGGING === */
 
-  const handledMatch = lower.match(/input action handled:\s*([a-z]+)/);
-  if (!eventType && handledMatch && handledMatch[1]) eventType = handledMatch[1];
+// Last entry per source and channel
+const latestByChannel = new Map();
 
-  if (!eventType) return null;
-  if (eventType === "pointerover" || eventType === "pointerout" || eventType === "mousemove") return "Hover";
-  if (eventType === "keydown" || eventType === "keyup") return "Key";
-  if (
-    eventType === "click" ||
-    eventType === "pointerdown" ||
-    eventType === "pointerup" ||
-    eventType === "input" ||
-    eventType === "change"
-  ) {
-    return "Click";
-  }
-
-  return null;
-}
-
-function shouldLog(source, channel, level, message) {
+function shouldLog(source, channel, level) {
   // Is Logging allowed?
   const { All, Type, Source, Channel } = CONFIG.Debug.Logging;
   if (CONFIG.Debug.All !== true || All !== true) return false;
 
   // Is the Logging Type allowed?
-  if (
-    (level === "log" && Type.Log === false) || (level === "warn" && Type.Warn === false) || (level === "error" && Type.Error === false)
-  ) {
-    return false;
-  }
+  if (Type[Capitalize(level)] === false) return false;
 
   // Is the Logging Source allowed?
-  if ((source === "ENGINE" && Source.Engine === false) || (source === "GAME" && Source.Game === false)) return false;
+  if (Source[Capitalize(source.toLowerCase())] === false) return false;
 
-  if (channel.startsWith("Controls")) {
-    // Is the Controls Logging Subchannel allowed?
-    const segments = channel.split(".");
-    let subChannel = segments.length > 1 ? segments[1] : null;
-    if (!subChannel && channel === "Controls") subChannel = resolveControlsSubtypeFromMessage(message);
-
-    if (subChannel && Channel.Controls[subChannel] === false) return false;
-    if (subChannel && Channel.Controls[subChannel] === true) return true;
-  }
   // Is the Logging Channel allowed?
-  return Channel[capitalized(channel)];
-}
-
-// First letter uppercase, matching how log channels are named.
-const capitalized = (name) => name.charAt(0).toUpperCase() + name.slice(1);
-
-function resolveLevel(level) {
-  if (level === "warn" || level === "warning") return "warn";
-  if (level === "error") return "error";
-  return "log";
-}
-
-/* === LOGGING === */
-// Main log funnel and log replay.
-
-// Last entry per source and channel, for spotting repeats even when other channels log in between.
-const latestByChannel = new Map();
-
-function isDuplicateOfLatest(entry) {
-  const latest = latestByChannel.get(`${entry.source}|${entry.channel}`);
-  if (latest && latest.level === entry.level && latest.message === entry.message) return true;
-
-  if (!String(entry.channel).startsWith("Controls")) return false;
-
-  if (logs.controls.length === 0) return false;
-
-  const startIndex = Math.max(0, logs.controls.length - 3);
-  for (let index = logs.controls.length - 1; index >= startIndex; index--) {
-    const existing = logs.controls[index];
-    if (
-      existing.source  === entry.source &&
-      existing.channel === entry.channel &&
-      existing.level   === entry.level &&
-      existing.message === entry.message
-    ) {
-      return true;
-    }
-  }
-
-  return false;
+  const [name, subChannel] = channel.split(".");
+  const flag = Channel[Capitalize(name)];
+  return subChannel === undefined ? flag : flag[subChannel];
 }
 
 function Log(source, message, level, channel) {
-  // Normalize payload
+  // Normalize incoming log
   level  = level.toLowerCase();
   source = source.toUpperCase();
 
-  // Normalize invalid source names into an engine error.
+  // Invalid sources result in an error
   if (!/^[A-Z0-9_]+$/i.test(source)) {
     message = `Invalid log source "${source}". ${message}`;
     source  = "ENGINE";
     level   = "error";
   }
 
-  const resolvedLevel = resolveLevel(level);
+  let resolvedLevel;
+  switch(level) {
+    case "warn"   :
+    case "warning": resolvedLevel = "warn";  break;
+    case "error"  : resolvedLevel = "error"; break;
+    default       : resolvedLevel = "log";   break;
+  }
+
   const entry = {
-    time: new Date(Date.now()).toISOString().replace("T", " | "),
-    level: resolvedLevel,
-    source: source,
+    time   : new Date(Date.now()).toISOString().replace("T", " | "),
+    level  : resolvedLevel,
+    source : source,
     channel: channel || "All",
     message: message,
   };
 
-  // Prevent Duplicate Logs
-  if (isDuplicateOfLatest(entry)) return;
+  // Prevent duplicate logs
+  const channelKey = `${entry.source}|${entry.channel}`;
+  const recent     = entry.channel.startsWith("Controls") ? logs.controls.slice(-3) : [latestByChannel.get(channelKey)];
+  if (recent.some((existing) => ["source", "channel", "level", "message"].every((key) => existing?.[key] === entry[key]))) return;
 
-  // Log Caching
+  // Log caching
   logs.all.push(entry);
-  latestByChannel.set(`${entry.source}|${entry.channel}`, entry);
+  latestByChannel.set(channelKey, entry);
   if (entry.channel && entry.channel.startsWith("Controls")) logs.controls.push(entry);
   else if (entry.source === "ENGINE") logs.engine.push(entry);
   else if (entry.source === "GAME")   logs.game.push(entry);
   else                                logs.other.push(entry);
 
-  // Unrecognized channels never print; the error says how to add one.
-  if (!(capitalized(entry.channel.split(".")[0]) in CONFIG.Debug.Logging.Channel)) {
+  // Unregistered channels block logging
+  if (!(Capitalize(entry.channel.split(".")[0]) in CONFIG.Debug.Logging.Channel)) {
     Log("ENGINE", `Log channel "${entry.channel}" is not recognized. Add it with ENGINE.Meta.Logging.AddChannel("${entry.channel}").`, "error", "Meta");
     return;
   }
 
   // Skip console output when debug gating fails.
-  if (!shouldLog(entry.source, entry.channel, entry.level, entry.message)) return;
+  if (!shouldLog(entry.source, entry.channel, entry.level)) return;
 
   const logger = console[resolvedLevel] || console.log;
   logger(
@@ -239,16 +165,13 @@ function Log(source, message, level, channel) {
 function LogAll() {
   logs.all.forEach((entry) => {
     const logger = console[entry.level] || console.log;
-    logger(
-      `[${entry.time}] [${entry.source}] [${entry.channel}]`,
-      entry.message
-    );
+    logger(`[${entry.time}] [${entry.source}] [${entry.channel}]`, entry.message);
   });
 }
 
 // Adds an enabled log channel, capitalized like the engine's own.
 function AddLogChannel(name) {
-  const channel = capitalized(name);
+  const channel = Capitalize(name);
   CONFIG.Debug.Logging.Channel[channel] = true;
   Log("ENGINE", `Log channel "${channel}" added.`, "log", "Meta");
 }
@@ -262,19 +185,20 @@ function LogCache() {
 const Cursor = {
   currentState: "enabled",
   currentShape: "auto",
-  changeState(state) {
+
+  changeState: function(state) {
     const resolvedState = state || "enabled";
     this.currentState = resolvedState;
     this.apply();
     Log("ENGINE", `Cursor state: ${resolvedState}`, "log", "Controls");
   },
-  changeShape(shape) {
+  changeShape: function(shape) {
     const resolvedShape = shape || "auto";
     this.currentShape = resolvedShape;
     this.apply();
     Log("ENGINE", `Cursor shape: ${resolvedShape}`, "log", "Controls");
   },
-  apply() {
+  apply: function() {
     const hidden = this.currentState !== "enabled";
     const cursorValue = hidden ? "none" : this.currentShape;
     const pointerValue = hidden ? "none" : "auto";
@@ -309,17 +233,24 @@ const Cursor = {
 
 function ExitGame() {
   Log("ENGINE", "Exit requested.", "log", "Meta");
-  clearSessionStorage();
+  STORAGE.Session.clear();
 
   Cursor.changeState("hidden");
   document.body.style.background = "black";
   while (document.body.firstChild) document.body.removeChild(document.body.firstChild);
-  StopAllAudio();
+  StopAll();
 
   window.close();
 }
 
-function SendEvent(eventName, payload) {
+// The CONFIG.CustomEvents group for each event name prefix.
+const eventGroups = { PLAYER: "Entities", ENTITY: "Entities", OBSTACLE: "Obstacles", TERRAIN: "Terrain", TRIGGER: "Triggers" };
+
+function SendEvent(eventName, payload = {}) {
+  // Skip events the config switched off. Events without a flag always send.
+  const [prefix, category = ""] = eventName.split("_");
+  if (CONFIG.CustomEvents[eventGroups[prefix]]?.[Capitalize(category.toLowerCase())] === false) return;
+
   // Dispatch with payload as detail.
   if (eventName !== "USER_INPUT") Log(
     "ENGINE", 
@@ -351,6 +282,14 @@ function DeepFreeze(object, exclusions = []) {
   return object;
 }
 
+// Populate a number of fields with "null"
+const AssignFields = (value, ...fields) => Object.fromEntries(fields.map(key => [key, value]));
+
+// Give a field its own get and set.
+function JailbreakField(path, key, get, set, config = true, enumerate = true) {
+  Object.defineProperty(path, key, { get, set, configurable: config, enumerable: enumerate });
+}
+
 /* === EXPORTS === */
 // Public metadata API for engine modules.
 
@@ -365,14 +304,13 @@ export {
   AddLogChannel,
   SendEvent,
   Wait,
-  IsPointerLocked,
-  RequestPointerLock,
-  ReleasePointerLock,
+  Pointer,
   Cache,
   Cursor,
   ExitGame,
-  PushToSession,
-  ReadFromSession,
-  SESSION_KEYS,
+  STORAGE,
   SetEngineInitialized,
+  AssignFields,
+  JailbreakField,
+  Capitalize,
 };

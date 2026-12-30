@@ -16,7 +16,7 @@ function buildObstacleParts(source, options) {
 		const position = source.position.clone();
 		position.y    += source.dimensions.y * source.scale.y * 0.5;
 		const texture  = { base: source.texture.base, custom: [] };
-		const mesh     = BuildObject({ ...source, position, texture, role: "obstacle", textureScale, faceTextureStore }).mesh;
+		const mesh     = BuildObject({ ...source, position, texture, role: "obstacle", textureScale, faceTextureStore });
 		return [mesh];
 	}
 
@@ -29,11 +29,10 @@ function buildObstacleParts(source, options) {
 		const rotation = rootRot.clone().add(part.localRotation);
 		const detail   = { scatter: part.detail.scatter.length > 0 ? part.detail.scatter : (partIndex === 0 ? source.detail.scatter : []) };
 
-		const mesh = BuildObject({
+		return BuildObject({
 			...part, id: `${source.id}:${part.id}`, position, rotation, scale, pivot, detail, role: "obstacle",
 			collisionShape, mode, nullable, sticky, textureScale, faceTextureStore,
-		}).mesh;
-		return mesh;
+		});
 	});
 }
 
@@ -65,10 +64,10 @@ function BuildObstacles(definitions, options) {
 			"ENGINE",
 			`
 				Obstacle group created:
-				- Total: ${all.length}
-				- Parts: ${entries.length}
+				- Total       : ${all.length}
+				- Parts       : ${entries.length}
 				- Destructible: ${destructibleCount}
-				- Static: ${all.length - destructibleCount}
+				- Static      : ${all.length - destructibleCount}
 			`,
 			"log",
 			"Level"

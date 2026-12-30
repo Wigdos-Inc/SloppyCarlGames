@@ -18,7 +18,7 @@ import {
 	TriangleNormal
 } from "../math/Geometry.js";
 import { EPSILON, Log } from "../core/meta.js";
-import { GenerateUVs, GenerateFaceProjectedUvs } from "./NewObject.js";
+import { GenerateUVs, GenerateFaceUVs } from "./NewObject.js";
 import { Unit, UnitVector3 } from "../math/Utilities.js";
 import { AddVector3, ArrayToVector3, DotVector3, ScaleVector3, SubtractVector3, Vector3ToArray } from "../math/Vector3.js";
 import textureTemplates from "./templates/textures.json" with { type: "json" };
@@ -562,7 +562,7 @@ function buildVoidMesh(voidMesh, lining, defaultMesh, textureScale) {
 
 		// Scale position-based UVs to the texture's tile size.
 		const positions = new Float32Array(newPositions);
-		const uvs       = GenerateFaceProjectedUvs(positions, faceGroupData, false);
+		const uvs       = GenerateFaceUVs(positions, faceGroupData, false);
 		for (let i = 0; i < uvs.length; i++) uvs[i] *= (textureScale / textureTemplates[texture.base.templateID].size);
 
 		geometry = { positions, uvs: new Float32Array(uvs), indices: new Uint16Array(newIndices) };

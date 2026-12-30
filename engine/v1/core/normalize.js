@@ -6,7 +6,13 @@ Exceptions:
 */
 
 
+import { Log, ENTITY_TYPES } from "./meta.js";
+import { SKY_STOP_LIMIT } from "./config.js";
+import { Clamp, ToNumber, Unit, UnitVector3 } from "../math/Utilities.js";
+import { CloneVector3, ResolveVector3Axis, Vector3Length } from "../math/Vector3.js";
+
 import canonSchemas from "./canonSchemas.json" with { type: "json" };
+import eventCatalogue from "./customEvents.json" with { type: "json" };
 import characterData from "../player/characters.json" with { type: "json" };
 import textureTemplates from "../builder/templates/textures.json" with { type: "json" };
 import scatterTemplates from "../builder/templates/scatter.json" with { type: "json" };
@@ -16,11 +22,7 @@ import characterTemplates from "../builder/templates/characters.json" with { typ
 import enemyTemplates from "../builder/templates/enemies.json" with { type: "json" };
 import projectileTemplates from "../builder/templates/projectiles.json" with { type: "json" };
 import particleTemplates from "../builder/templates/particles.json" with { type: "json" };
-import cameraSets from "../camera/Sets.json" with { type: "json" };
-import { Log, ENTITY_TYPES } from "./meta.js";
-import { SKY_STOP_LIMIT } from "./config.js";
-import { Clamp, ToNumber, Unit, UnitVector3 } from "../math/Utilities.js";
-import { CloneVector3 } from "../math/Vector3.js";
+import cameraSets from "../camera/sets.json" with { type: "json" };
 
 const warnLog = (text) => Log("ENGINE", text, "warn", "Validation");
 
@@ -870,6 +872,20 @@ function templatePartList(ctx, collection, templateId) {
 	return collection === "terrain" || collection === "obstacle" ? template.parts : template.model.parts;
 }
 
+// Keep only the event types the target supports.
+function normalizeCustomEvents(customEvents, target, label) {
+	const resolved = {};
+	for (const category in eventCatalogue[target]) {
+		const types = customEvents === null ? [] : customEvents[category];
+		resolved[category] = types.filter((type) => {
+			if (eventCatalogue[target][category].includes(type)) return true;
+			warnLog(`${label}.customEvents.${category}: '${type}' is not a ${target} event type, dropped.`);
+			return false;
+		});
+	}
+	return resolved;
+}
+
 // Drop a generator whose template id doesn't exist.
 function normalizeParticle(particle, label, ctx) {
 	if (findTemplate(ctx, "particle", particle.id) === undefined) {
@@ -877,6 +893,7 @@ function normalizeParticle(particle, label, ctx) {
 		return null;
 	}
 
+	particle.customEvents = normalizeCustomEvents(particle.customEvents, "Entities", label);
 	instanceParticle(particle);
 	return particle;
 }
@@ -992,6 +1009,7 @@ function normalizeEntityTemplateRef(rawRef, ctx, label) {
 	}
 
 	if (ref.collisionOverride !== null) ref.collisionOverride = resolveCollisionOverride(ref.collisionOverride, templateEntityTypes[ref.type]);
+	if (ref.customEvents !== null) ref.customEvents = normalizeCustomEvents(ref.customEvents, "Entities", label);
 
 	ref.model.rootTransform = normalizeRootTransform(ref.model.rootTransform, false);
 	ref.model.parts         = normalizeTemplatePartOverrides(ref.model.parts, ctx, ref.type, ref.template, label);
@@ -1139,6 +1157,7 @@ function normalizeBlueprint(rawBlueprint, ctx, globalShared) {
 	blueprint.attacks             = normalizeAttacks(blueprintSource.attacks);
 	blueprint.meta                = normalizeMeta(blueprintSource.meta, blueprint.type);    // Instanced at the merge below
 	blueprint.collisionOverride   = resolveCollisionOverride(blueprintSource.collisionOverride, blueprint.type);
+	blueprint.customEvents        = normalizeCustomEvents(blueprint.customEvents, "Entities", `entityBlueprints.${blueprint.id}`);
 	blueprint.model.rootTransform = normalizeRootTransform(blueprint.model.rootTransform, true);
 	blueprint.model.parts         = normalize.array(blueprintSource.model?.parts).value.map((part) => normalizePart(part, ctx));
 	
@@ -1183,6 +1202,9 @@ function mergeTemplateRefEntity(ref, rawOverride, ctx) {
 		collisionOverride: entrySource.collisionOverride !== undefined
 			? resolveCollisionOverride(entrySource.collisionOverride, templateEntityTypes[type])
 			: ref.collisionOverride !== null ? { ...ref.collisionOverride } : null,
+		customEvents: entrySource.customEvents !== undefined
+			? normalizeCustomEvents(override.customEvents, "Entities", `level.entities.${id}`)
+			: ref.customEvents,
 		model: {
 			spawnSurfaceId: override.spawnSurfaceId ?? ref.model.spawnSurfaceId,
 			rootTransform : entrySource.rootTransform !== undefined ? override.rootTransform : {
@@ -1264,6 +1286,7 @@ function mergeBlueprintWithOverride(blueprint, rawOverride, ctx, globalShared) {
 	if (entrySource.collisionOverride !== undefined) merged.collisionOverride = resolveCollisionOverride(entrySource.collisionOverride, merged.type);
 	if (entrySource.movement !== undefined) merged.movement = override.movement;
 	if (entrySource.velocity !== undefined) merged.velocity = override.velocity;
+	if (entrySource.customEvents !== undefined) merged.customEvents = normalizeCustomEvents(override.customEvents, "Entities", `level.entities.${override.id}`);
 	if (entrySource.spawnSurfaceId !== undefined && override.spawnSurfaceId !== null) merged.model.spawnSurfaceId = override.spawnSurfaceId;
 	if (entrySource.rootTransform !== undefined) merged.model.rootTransform = override.rootTransform;
 	merged.dialogue = override.dialogue;
@@ -1274,10 +1297,10 @@ function mergeBlueprintWithOverride(blueprint, rawOverride, ctx, globalShared) {
 }
 
 function mergeSimulatorEntity(blueprint, ctx) {
-	ctx.surfaceIds.add("sim-disc");
+	ctx.surfaceIds.add("sim-platform");
 	return mergeBlueprintWithOverride(
 		blueprint,
-		{ id: blueprint.id, type: blueprint.type, blueprintId: blueprint.id, spawnSurfaceId: "sim-disc" },
+		{ id: blueprint.id, type: blueprint.type, blueprintId: blueprint.id, spawnSurfaceId: "sim-platform" },
 		ctx,
 		{}
 	);
@@ -1364,13 +1387,19 @@ function resolveSkyStops(rawSkybox, mode) {
 	return stops;
 }
 
-// Drop situation, mode and addon keys Sets.json doesn't define. Every mode gets an addon array.
-function normalizeCameraMaps(camera) {
+// Drop situation keys sets.json doesn't define, and situations mapped to a mode it doesn't define.
+function normalizeCameraSituations(camera) {
 	const path = "level.camera";
 
 	const situations = {};
 	for (const situation in camera.situations) {
 		const mode = camera.situations[situation];
+
+		// Drop every situation on a manual-mode level, which stays in manual mode.
+		if (camera.activeSet === "manual") {
+			warnLog(`${path}.situations: '${situation}' doesn't apply when activeSet is 'manual', dropping.`);
+			continue;
+		}
 		if (!cameraSets.situations.includes(situation) || !cameraSets.modes.includes(mode)) {
 			warnLog(`${path}.situations: '${situation}: ${mode}' invalid, dropping.`);
 			continue;
@@ -1378,21 +1407,152 @@ function normalizeCameraMaps(camera) {
 		situations[situation] = mode;
 	}
 	camera.situations = situations;
+}
 
-	const modeAddons = Object.fromEntries(cameraSets.modes.map((mode) => [mode, []]));
-	for (const mode in camera.modeAddons) {
-		const addons = normalize.array(camera.modeAddons[mode]);
-		if (!cameraSets.modes.includes(mode) || !addons.bool) {
-			warnLog(`${path}.modeAddons: '${mode}' is not a mode with an addon array, dropping.`);
+// Normalize and instance a mode's setup with the mode's own schema.
+function normalizeCameraSetup(mode, rawSetup) {
+	const rootKey = `${mode}Setup`;
+	const schema  = canonSchemas[rootKey];
+	const setup   = normalizePayloadSchema(rawSetup, rootKey);
+
+	switch (mode) {
+		case "orbitCam":
+		case "chaseCam":
+		case "sideCam":
+			setup.distance          = normalizeCnuRange(setup.distance, `${rootKey}.distance`, schema.distance.__meta.fallback);
+			setup.heightOffset      = new Unit(setup.heightOffset, "cnu");
+			setup.pitchLimit.top    = new Unit(setup.pitchLimit.top, "degrees");
+			setup.pitchLimit.bottom = new Unit(setup.pitchLimit.bottom, "degrees");
+			break;
+		case "freeCam": {
+			const flight = setup.modeOptions;
+			flight.speed        = normalizeCnuRange(flight.speed, `${rootKey}.modeOptions.speed`, schema.modeOptions.speed.__meta.fallback);
+			flight.acceleration = new Unit(flight.acceleration, "cnu");     // Per second (squared)
+			flight.speedStep    = new Unit(flight.speedStep, "cnu");        // Per second
+			break;
+		}
+		case "fixedCam": {
+			const { angle, lockAxes } = setup.modeOptions;
+			setup.distance     = new Unit(setup.distance, "cnu");
+			setup.heightOffset = new Unit(setup.heightOffset, "cnu");
+			angle.yaw          = new Unit(angle.yaw, "degrees");
+			angle.pitch        = new Unit(angle.pitch, "degrees");
+			for (const lock of lockAxes) if (lock.value !== null) lock.value = new Unit(lock.value, "cnu");
+			break;
+		}
+		case "staticCam": setup.modeOptions.position = toUnitVector3(setup.modeOptions.position, "cnu"); break;
+		case "trackCam": {
+			const options = setup.modeOptions;
+			if (options.points.length < 2) {
+				warnLog(`${rootKey}.modeOptions.points: a track needs at least two points, using fallback.`);
+				options.points = structuredClone(schema.modeOptions.points.__meta.fallback);
+			}
+
+			// Look at the target when a point has no angle to look along.
+			if (options.aim === "authored" && options.points.some((point) => point.angle === null)) {
+				warnLog(`${rootKey}.modeOptions.aim: 'authored' needs an angle on every point, using 'target'.`);
+				options.aim = "target";
+			}
+			for (const point of options.points) {
+				point.position = toUnitVector3(point.position, "cnu");
+				if (point.angle === null) continue;
+				point.angle.yaw   = new Unit(point.angle.yaw, "degrees");
+				point.angle.pitch = new Unit(point.angle.pitch, "degrees");
+			}
+			break;
+		}
+	}
+	return setup;
+}
+
+// Normalize one addon with the schema its id picks, or null to drop it.
+function normalizeCameraAddon(rawAddon, setup, path) {
+	const label = `${path}.${rawAddon.id}`;
+	switch (rawAddon.id) {
+		case "autoScroll": {
+			const addon     = normalizePayloadSchema(rawAddon, "cameraAddon", "autoScrollAddon");
+			const direction = ResolveVector3Axis(addon.direction);
+			const still     = Vector3Length(direction) === 0;
+			if (still) warnLog(`${label}.direction: no direction, using fallback { x: 1, y: 0, z: 0 }.`);
+			addon.direction = still ? { x: 1, y: 0, z: 0 } : direction;
+			addon.speed     = new Unit(addon.speed, "cnu");                 // Per second
+			return addon;
+		}
+		case "teleporting": {
+			const addon = normalizePayloadSchema(rawAddon, "cameraAddon", "teleportingAddon");
+			if (addon.nodes.length === 0) {
+				warnLog(`${label}.nodes: no nodes to move between, dropping the addon.`);
+				return null;
+			}
+			addon.nodes = addon.nodes.map((node) => toUnitVector3(node, "cnu"));
+			return addon;
+		}
+		case "cutscene": {
+			const addon = normalizePayloadSchema(rawAddon, "cameraAddon", "cutsceneAddon");
+			const times = addon.keytimesMs.filter((time) => normalize.number(time).bool);
+			if (times.length !== addon.keytimesMs.length) warnLog(`${label}.keytimesMs: non-number times removed.`);
+			if (times.length === 0) {
+				warnLog(`${label}.keytimesMs: no times to move by, dropping the addon.`);
+				return null;
+			}
+
+			// Sort the times to keep the camera from running back along the track
+			if (times.some((time, index) => index > 0 && time < times[index - 1])) {
+				warnLog(`${label}.keytimesMs: times out of order, sorting them.`);
+				times.sort((a, b) => a - b);
+			}
+			if (times.length !== setup.modeOptions.points.length) {
+				warnLog(`${label}.keytimesMs: ${times.length} times for ${setup.modeOptions.points.length} points.`);
+			}
+			addon.keytimesMs = times;
+			return addon;
+		}
+		default: return normalizePayloadSchema(rawAddon, "cameraAddon");
+	}
+}
+
+// Keep the addons sets.json lists for a mode, each with its options, warning about the rest.
+function normalizeCameraAddons(rawAddons, mode, setup, path) {
+	const kept = [];
+	for (const rawAddon of rawAddons) {
+		if (!cameraSets.addons[mode].includes(rawAddon.id)) {
+			warnLog(`${path}: '${rawAddon.id}' not available, removed.`);
 			continue;
 		}
-		modeAddons[mode] = addons.value.filter((addon) => {
-			if (cameraSets.addons[mode].includes(addon)) return true;
-			warnLog(`${path}.modeAddons.${mode}: '${addon}' not available, removed.`);
-			return false;
-		});
+		const addon = normalizeCameraAddon(rawAddon, setup, path);
+		if (addon !== null) kept.push(addon);
 	}
-	camera.modeAddons = modeAddons;
+
+	// Keep both obstruction addons together, but warn that each makes the other redundant.
+	if (kept.some((addon) => addon.id === "blockerZoom") && kept.some((addon) => addon.id === "blockerFade")) {
+		warnLog(`${path}: 'blockerZoom' and 'blockerFade' make each other redundant, keeping both.`);
+	}
+	return kept;
+}
+
+// Normalize each mode's setup, with its own addons or null to keep the set's. Manual mode has no setup.
+function normalizeCameraModes(camera) {
+	for (const mode of cameraSets.modes) {
+		if (mode === "manual") continue;
+
+		const { addons, ...rawSetup } = camera[mode];
+		const setup  = normalizeCameraSetup(mode, rawSetup);
+		setup.addons = addons === undefined ? null : normalizeCameraAddons(addons, mode, setup, `level.camera.${mode}.addons`);
+		camera[mode] = setup;
+	}
+}
+
+// Copy a camera trigger's or switch's payload with its addons and setup normalized. Unauthored ones, or a release, get null.
+function normalizeCameraTrigger(payload, path, camera) {
+	const mode = payload.mode;
+	if (mode === "release") return { ...payload, addons: null, setup: null };
+
+	if (mode === "manual" && payload.setup !== undefined) warnLog(`${path}.setup: manual takes no setup, dropping.`);
+	const setup  = mode === "manual" || payload.setup === undefined ? null : normalizeCameraSetup(mode, payload.setup);
+	const addons = payload.addons === undefined
+		? null
+		: normalizeCameraAddons(payload.addons, mode, setup ?? camera[mode], `${path}.addons`);
+	return { ...payload, addons, setup };
 }
 
 // Fall back on a whole { min, default, max } range when it's out of order, and instance it as cnu.
@@ -1492,13 +1652,14 @@ function normalizeObjectTemplate(rawTemplate, id, ctx, collection) {
 	return template;
 }
 
-function normalizeEntityTemplate(rawTemplate, ctx) {
+function normalizeEntityTemplate(rawTemplate, label, ctx) {
 	const template               = normalizePayloadSchema(rawTemplate, "entityTemplate");
 	template.movement            = normalizeMovement(rawTemplate.movement);
 	template.velocity            = toUnitVector3(template.velocity, "cnu"); // Per second
 	template.attacks             = normalizeAttacks(rawTemplate.attacks);
 	template.meta                = instanceMeta(normalizeMeta(rawTemplate.meta, template.type), template.type);
 	template.collisionOverride   = resolveCollisionOverride(rawTemplate.collisionOverride, template.type);
+	template.customEvents        = normalizeCustomEvents(template.customEvents, "Entities", label);
 	template.model.rootTransform = normalizeRootTransform(template.model.rootTransform, true);
 	template.model.parts         = normalizeRepeatingParts(rawTemplate.model.parts, ctx);
 	return template;
@@ -1540,7 +1701,7 @@ function normalizeGameTemplates(rawTemplates, ctx) {
 
 	for (const name of ["npcs", "projectiles"]) {
 		const entities = collection(name);
-		for (const id in entities) templates[name][id] = normalizeEntityTemplate(entities[id], ctx);
+		for (const id in entities) templates[name][id] = normalizeEntityTemplate(entities[id], `templates.${name}.${id}`, ctx);
 	}
 
 	const playerCharacters = collection("playerCharacters");
@@ -1580,17 +1741,9 @@ async function LevelPayload(payload) {
 	}
 	normalized.world.skybox.stops = resolveSkyStops(normalize.object(rawPayload.world).value.skybox, normalized.world.skybox.mode);
 
-	const cameraSchema = canonSchemas.level.camera;
-	const freeCam = normalized.camera.freeCam;
-	normalized.camera.distance = normalizeCnuRange(normalized.camera.distance, "level.camera.distance", cameraSchema.distance.__meta.fallback);
-	normalized.camera.pitchLimit.top = new Unit(normalized.camera.pitchLimit.top, "degrees");
-	normalized.camera.pitchLimit.bottom = new Unit(normalized.camera.pitchLimit.bottom, "degrees");
-	freeCam.speed = normalizeCnuRange(freeCam.speed, "level.camera.freeCam.speed", cameraSchema.freeCam.speed.__meta.fallback);
-	freeCam.acceleration = new Unit(freeCam.acceleration, "cnu");
-	freeCam.speedStep = new Unit(freeCam.speedStep, "cnu");
-	normalized.camera.heightOffset = new Unit(normalized.camera.heightOffset, "cnu");
 	normalized.camera.levelOpening.startPosition = toUnitVector3(normalized.camera.levelOpening.startPosition, "cnu");
-	normalizeCameraMaps(normalized.camera);
+	normalizeCameraSituations(normalized.camera);
+	normalizeCameraModes(normalized.camera);
 
 	normalized.terrain.objects = normalize.array(rawPayload.terrain?.objects).value.map((entry) =>
 		IsTemplateRef(entry)
@@ -1602,10 +1755,13 @@ async function LevelPayload(payload) {
 			? normalizeObjectTemplateRef(entry, ctx, "obstacle", "level.obstacles")
 			: normalizeLevelObject(entry, ctx, "obstacle")
 	).filter((entry) => entry !== null);
-	normalized.terrain.triggers = normalize.array(rawPayload.terrain?.triggers).value.map((entry) => {
+	normalized.terrain.triggers = normalize.array(rawPayload.terrain?.triggers).value.map((entry, index) => {
 		const trigger = normalizePayloadSchema(normalize.object(entry).value, "levelTrigger");
 		trigger.start = toUnitVector3(trigger.start, "cnu");
 		trigger.end = toUnitVector3(trigger.end, "cnu");
+		if (trigger.type === "camera") {
+			trigger.payload = normalizeCameraTrigger(trigger.payload, `level.terrain.triggers[${index}].payload`, normalized.camera);
+		}
 		return trigger;
 	});
 
@@ -1640,6 +1796,7 @@ async function LevelPayload(payload) {
 	if (playerSource.bool) {
 		normalized.player = normalizePayloadSchema(playerSource.value, "levelPlayer");
 		normalized.player.rootTransform = normalizeRootTransform(normalized.player.rootTransform, true);
+		normalized.player.customEvents  = normalizeCustomEvents(normalized.player.customEvents, "Entities", "level.player");
 		if (normalized.player.spawnSurfaceId !== null && ctx.surfaceIds.has(normalized.player.spawnSurfaceId) === false) {
 			warnLog(`level.player.spawnSurfaceId: '${normalized.player.spawnSurfaceId}' missing, using absolute coordinates.`);
 			normalized.player.spawnSurfaceId = null;
@@ -1744,6 +1901,8 @@ const Runtime = {
 			customEvents: request.customEvents,
 		};
 	},
+
+	Camera: (payload, camera) => normalizeCameraTrigger(payload, "Camera.Switch", camera),
 
 	helpers: {
 		cloneRequest: (raw, rootKey) => structuredClone(normalizePayloadSchema(raw, rootKey)),

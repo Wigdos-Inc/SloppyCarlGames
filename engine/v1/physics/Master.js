@@ -3,13 +3,16 @@
 // Used by handlers/game/Level.js to run physics on each entity every frame.
 // Uses physics/Forces.js, Collision.js and Correction.js for each step's results (applied here).
 // Uses math/Collision.js to wake resting entities a mover touches.
+// Uses math/Geometry.js to hold the player inside the camera's clamped screen edges.
 // Uses builder/NewEntity.js to move the model with the body.
 // Uses player/Master.js to respawn the player below the death barrier.
 
 import { CONFIG } from "../core/config.js";
-import { Log, SendEvent, EPSILON } from "../core/meta.js";
-import { AbsoluteVector3, CloneVector3, CompareVector3, DotVector3, ScaleVector3, ToVector3 } from "../math/Vector3.js";
+import { Log, SendEvent, EPSILON, AssignFields } from "../core/meta.js";
+import { AbsoluteVector3, AngleBetweenVector3, CloneVector3, CompareVector3, DotVector3, ScaleVector3, ToVector3 } from "../math/Vector3.js";
+import { DegreesToRadians } from "../math/Utilities.js";
 import { AabbOverlap } from "../math/Collision.js";
+import { AabbPlaneSpan } from "../math/Geometry.js";
 import { GetGravity, GetBuoyancy, GetResistance, GetSubmergence, GetFloatiness, GetStaticFriction } from "./Forces.js";
 import { DetectPhysicsCollisions, DetectCurrentPhysicsOverlaps, ResolveCollisions, GatherGroundHits, PickGroundContact, NO_GROUND_CONTACT } from "./Collision.js";
 import { 
@@ -28,6 +31,9 @@ import { UpdateEntityModel } from "../builder/NewEntity.js";
 // Detection result for an entity with nothing to collide with.
 const noContacts = Object.freeze({ items: Object.freeze([]), count: 0 });
 const noDetection = Object.freeze({ solids: noContacts, triggers: noContacts });
+
+// Camera constraints for entities the camera doesn't hold
+const noLimits = Object.freeze({ axes: Object.freeze([]), edges: Object.freeze([]) });
 
 // Check whether a velocity is small enough to count as standing still.
 const isStill = (velocity) => CompareVector3(AbsoluteVector3(velocity), ToVector3(EPSILON), "lesser-loose");
@@ -100,9 +106,47 @@ function correctSurface(entity, sceneGraph, physicsState) {
 	return surface;
 }
 
+// Max times an entity is pushed out of geometry before being considered squeezed
+const unstuckAttempts = 3;
+
+// Per-frame push directions and what did the pushing
+const pushNormals = [], pushIds = [];
+
+// Push the entity back inside each clamped screen edge, keeping each push for the squeeze check.
+function pressEdges(entity, edges, physicsState) {
+	let pushed = false;
+	for (const edge of edges) {
+		const depth = -AabbPlaneSpan(entity.physics.collision.aabb, edge.point, edge.normal).min;
+		if (depth <= EPSILON) continue;
+
+		// Stop any movement into the screen edge
+		moveEntity(entity, ScaleVector3(edge.normal, depth), physicsState);
+		const into = DotVector3(entity.velocity, edge.normal);
+		if (into < 0) entity.velocity.subtract(ScaleVector3(edge.normal, into));
+		UpdateEntityModel(entity);
+
+		pushNormals.push(edge.normal);
+		pushIds.push(edge.id);
+		pushed = true;
+	}
+	return pushed;
+}
+
+// Check whether the entity still reaches past a clamped screen edge
+const pastEdge = (entity, edges) => edges.some((edge) => AabbPlaneSpan(entity.physics.collision.aabb, edge.point, edge.normal).min < -EPSILON);
+
+// Find two pushers that press from within the squeeze threshold of opposite sides
+function findSqueeze() {
+	const opposite = Math.PI - DegreesToRadians(CONFIG.Physics.Collision.SqueezeThreshold);
+	for (let i = 0; i < pushNormals.length; i++) for (let j = i + 1; j < pushNormals.length; j++) {
+		if (AngleBetweenVector3(pushNormals[i], pushNormals[j]) >= opposite) return [i, j];
+	}
+	return null;
+}
+
 function runPhysicsLoop(entity, sceneGraph, physicsState) {
 	const isPlayer = entity.type === "player";
-	const { displacement, collision, correction, loop } = physicsState;
+	const { displacement, collision, correction, loop, limits } = physicsState;
 
 	if (correction.enabled) {
 		const frame = GetCorrectionFrame(entity, physicsState);
@@ -120,16 +164,19 @@ function runPhysicsLoop(entity, sceneGraph, physicsState) {
 	loop.hadMeaningfulWork = loop.hadMeaningfulWork || sweptResolution.anyChanged;
 
 	const { floorImpact, wallImpact, collisionKey } = sweptResolution;
+	const isNewContact = collisionKey !== "" && collisionKey !== entity.physics.lastFrame.collisionKey;
 	if      (collisionKey !== "")                   entity.physics.lastFrame.collisionKey = collisionKey;
 	else if (!isPlayer || !entity.physics.grounded) entity.physics.lastFrame.collisionKey = "";
 
-	const isNewContact = collisionKey !== "" && collisionKey !== entity.physics.lastFrame.collisionKey;
-	if (isNewContact && entity.customEvents.collision && CONFIG.CustomEvents.Entities.Collision) {
+	const eventName = isPlayer ? "PLAYER_PHYSICS" : "ENTITY_PHYSICS";
+	if (isNewContact && entity.customEvents.Physics.includes("collision")) {
 		// Report a new contact to the game, naming the floor it hit before any wall.
 		const impact = floorImpact.hit ? floorImpact : wallImpact;
-		SendEvent(isPlayer ? "PLAYER_COLLISION" : "ENTITY_COLLISION", {
+		SendEvent(eventName, {
+			type       : "collision",
+			label      : "contact",
+			objectType : entity.type,
 			id         : entity.id,
-			type       : entity.type,
 			position   : CloneVector3(entity.transform.position),
 			velocity   : CloneVector3(entity.velocity),
 			contactType: "physics",
@@ -144,9 +191,21 @@ function runPhysicsLoop(entity, sceneGraph, physicsState) {
 
 	UpdateEntityModel(entity);
 
-	for (loop.iterations = 0; loop.iterations < 3; loop.iterations++) {
+	pushNormals.length = 0;
+	pushIds.length     = 0;
+	for (loop.iterations = 0; loop.iterations < unstuckAttempts; loop.iterations++) {
+		// Handle screen edges first, giving level walls the final say.
+		const pushed = pressEdges(entity, limits.edges, physicsState);
+		loop.hadMeaningfulWork = loop.hadMeaningfulWork || pushed;
+
 		const overlaps          = detectOverlaps(entity, sceneGraph, collision);
 		const overlapResolution = ResolveCollisions(entity.velocity, ToVector3(0), overlaps.solids, correction.fold);
+
+		// Keep every pass' pushers for the squeeze check
+		for (let i = 0; i < overlaps.solids.count; i++) {
+			pushNormals.push(overlaps.solids.items[i].normal);
+			pushIds.push(overlaps.solids.items[i].target.id);
+		}
 
 		entity.velocity.set(overlapResolution.resolvedVelocity);
 		if (overlapResolution.changedPosition) moveEntity(entity, overlapResolution.resolvedDisplacement, physicsState);
@@ -157,7 +216,7 @@ function runPhysicsLoop(entity, sceneGraph, physicsState) {
 		const surface = correction.enabled ? correctSurface(entity, sceneGraph, physicsState) : CORRECTION_DISABLED;
 		loop.hadMeaningfulWork = loop.hadMeaningfulWork || surface.anyChanged;
 
-		if (!overlapResolution.anyChanged && !surface.anyChanged) break;
+		if (!pushed && !overlapResolution.anyChanged && !surface.anyChanged) break;
 	}
 
 	entity.physics.grounded = ResolveGrounded(entity, entity.physics.correction.surfaceContact);
@@ -176,33 +235,54 @@ function runPhysicsLoop(entity, sceneGraph, physicsState) {
 		UpdateEntityModel(entity);
 	}
 
-	const finalOverlaps = detectOverlaps(entity, sceneGraph, collision);
-	collision.triggers = finalOverlaps.triggers;
-	collision.hasUnresolvedPenetration = finalOverlaps.solids.count > 0;
+	const { triggers, solids } = detectOverlaps(entity, sceneGraph, collision);
+	collision.triggers = triggers;
+	collision.hasUnresolvedPenetration = solids.count > 0 || pastEdge(entity, limits.edges);
+
+	// Squeezed when every pass ran, the entity is still stuck, and two pushers press from opposite sides.
+	const pair = loop.iterations === unstuckAttempts && collision.hasUnresolvedPenetration ? findSqueeze() : null;
+
+	// Tell the game once per squeeze, re-arming once the entity is free.
+	if (pair !== null && !entity.physics.lastFrame.squeezed && entity.customEvents.Physics.includes("collision")) {
+		SendEvent(eventName, {
+			type      : "collision",
+			label     : "squeeze",
+			objectType: entity.type,
+			id        : entity.id,
+			normals   : pair.map((index) => CloneVector3(pushNormals[index])),
+			ids       : pair.map((index) => pushIds[index]),
+		});
+	}
+	entity.physics.lastFrame.squeezed = pair !== null;
 
 	// The frame's single orientation write: rotation first, then the position shift that keeps the pivot in place.
-	const orientation = correction.enabled ? GetSurfaceOrientation(entity) : CORRECTION_DISABLED;
-	loop.hadMeaningfulWork = loop.hadMeaningfulWork || orientation.anyChanged;
-	if (orientation.changedOrientation) {
-		entity.transform.rotation.set(orientation.rotation);
-		entity.transform.position.add(orientation.offset);
+	const { anyChanged, changedOrientation, rotation, offset } = correction.enabled ? GetSurfaceOrientation(entity) : CORRECTION_DISABLED;
+	loop.hadMeaningfulWork = loop.hadMeaningfulWork || anyChanged;
+	if (changedOrientation) {
+		entity.transform.rotation.set(rotation);
+		entity.transform.position.add(offset);
 		UpdateEntityModel(entity);
 	}
 
 	if (isPlayer && loop.hadMeaningfulWork && loop.iterations) {
-		Log("ENGINE", `Collision/correction loop finished: iterations=${loop.iterations}`, "log", "Level");
+		Log("ENGINE", `Collision/correction loop finished (${loop.iterations} iterations)`, "log", "Level");
 	}
 }
 
 // Run an entity through the physics stages its flags enable.
 function ApplyPhysicsPipeline(entity, sceneGraph, deltaSeconds) {
-	if (isResting(entity)) return;
-
 	const isPlayer = entity.type === "player";
+
+	// Stay awake while the camera can move the player.
+	const limits = isPlayer ? sceneGraph.cameraConfig.state.modeData.limits : noLimits;
+	const held   = limits.axes.length > 0 || limits.edges.length > 0;
+	if (!held && isResting(entity)) return;
+
 	const entityPhysics = entity.movement.physics;
 	const wasGrounded = isPlayer ? entity.physics.grounded : undefined;
 
 	const physicsState = {
+		limits,
 		deltaSeconds,
 		submergence: 0,
 		waterLevel: sceneGraph.world.water.topY,
@@ -233,12 +313,10 @@ function ApplyPhysicsPipeline(entity, sceneGraph, deltaSeconds) {
 			overlaps                : null,
 		},
 		correction: {
+			...AssignFields(null, "frameStart", "fold", "groundHits"),
 			enabled      : entityPhysics.correction,
-			frameStart   : null,
 			groundReach  : 0,
-			fold         : null,
 			groundContact: NO_GROUND_CONTACT,
-			groundHits   : null,
 		},
 		loop: {
 			iterations       : 0,
@@ -261,13 +339,20 @@ function ApplyPhysicsPipeline(entity, sceneGraph, deltaSeconds) {
 	if (physicsState.buoyancy.enabled) {
 		physicsState.buoyancy.result = GetBuoyancy(entity, physicsState);
 		entity.physics.buoyancyForce = physicsState.buoyancy.result.buoyancyForce;
-		entity.velocity.y     += physicsState.buoyancy.result.velocityChange;
+		entity.velocity.y           += physicsState.buoyancy.result.velocityChange;
 	}
 
 	if (physicsState.resistance.enabled) physicsState.resistance.result = entity.velocity.set(GetResistance(entity, physicsState));
 
 	if (isPlayer) entity.velocity.y = GetFloatiness(entity, yBefore);
 	if (entity.physics.slopes.staticFriction > 0) entity.velocity.set(GetStaticFriction(entity, physicsState, yBefore));
+
+	// Hold the player on each axis the camera locks, before it moves
+	for (const { axis, value } of limits.axes) {
+		entity.velocity[axis] = 0;
+		entity.transform.position[axis] = value;
+		UpdateEntityModel(entity);
+	}
 
 	physicsState.displacement = ScaleVector3(entity.velocity, deltaSeconds);
 
@@ -289,17 +374,15 @@ function ApplyPhysicsPipeline(entity, sceneGraph, deltaSeconds) {
 
 	recordStep(entity);
 
-	if (
-		isPlayer && entity.physics.grounded !== wasGrounded && 
-		entity.customEvents.groundedChange && 
-		CONFIG.CustomEvents.Entities.GroundedChange
-	) {
-		SendEvent("PLAYER_GROUNDED_CHANGE", {
-			id      : entity.id,
-			type    : entity.type,
-			position: CloneVector3(entity.transform.position),
-			velocity: CloneVector3(entity.velocity),
-			grounded: entity.physics.grounded,
+	if (isPlayer && entity.physics.grounded !== wasGrounded && entity.customEvents.Physics.includes("correction")) {
+		SendEvent("PLAYER_PHYSICS", {
+			type      : "correction",
+			label     : entity.physics.grounded ? "grounded" : "airborne",
+			objectType: entity.type,
+			id        : entity.id,
+			position  : CloneVector3(entity.transform.position),
+			velocity  : CloneVector3(entity.velocity),
+			grounded  : entity.physics.grounded,
 		});
 	}
 }

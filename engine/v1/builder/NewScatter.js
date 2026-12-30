@@ -348,13 +348,15 @@ function generateObjectScatterBatches(objectMesh, scatterMultiplier, world, inde
 						primitiveOptions, primitiveKey, textureID,
 						texture: { base: texture.base, custom },
 						instances: [],
+						hosts: [],
 						instanceCount: 0,
 					});
 				}
 
-				// Store each instance as its model matrix.
+				// Store each instance's model matrix
 				const batch = batchMap.get(batchKey);
 				batch.instances.push(CreateRenderMatrix({ position, rotation, scale, pivot: objectMesh.transform.pivot }));
+				batch.hosts.push(objectMesh);
 				batch.instanceCount += 1;
 				totalParts++;
 
@@ -380,9 +382,9 @@ function generateObjectScatterBatches(objectMesh, scatterMultiplier, world, inde
 		"ENGINE",
 		`
 			Scatter batch diagnostics: 
-			- Source: ${objectMesh.id}
+			- Source        : ${objectMesh.id}
 			- RequestedParts: ${stats.typeCounts}
-			- CreatedParts: ${totalParts}`,
+			- CreatedParts  : ${totalParts}`,
 		"log",
 		"Level"
 	);

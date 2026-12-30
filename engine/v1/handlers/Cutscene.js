@@ -15,7 +15,7 @@ const defaultCutsceneConfig = {
 	fadeOutSeconds: 0.5,
 };
 
-async function playRenderedCutsceneInternal(payload, options) {
+async function playRenderedCutscene(payload, options) {
 	// Build the video element and container styling.
 	const video = document.createElement("video");
 	video.id = options.videoId;
@@ -55,11 +55,22 @@ async function playRenderedCutsceneInternal(payload, options) {
 			return;
 		}
 		video.addEventListener("loadedmetadata", resolve, { once: true });
+		video.addEventListener("error", resolve, { once: true });
 	});
 
 	// Start from frame 2 to avoid first-frame flashes.
 	const frameStartSeconds = 1 / 30;
 	if (Number.isFinite(video.duration) && video.duration > frameStartSeconds) video.currentTime = frameStartSeconds;
+
+	// Skip a video if it fails to play
+	try {
+		await video.play();
+	}
+	catch (error) {
+		Log("ENGINE", `Cutscene video skipped: ${error.message}`, "error", "Cutscene");
+		UIElement.get(options.videoId).remove();
+		return;
+	}
 
 	// Schedule a fade before the video ends.
 	let fadePromise = null;
@@ -71,82 +82,65 @@ async function playRenderedCutsceneInternal(payload, options) {
 		})();
 	}
 
-	try {
-		// Attempt playback and swallow autoplay failures.
-		const playPromise = video.play();
-		if (playPromise && typeof playPromise.catch === "function") await playPromise.catch(() => null);
-	} 
-	catch (error) {}
-
 	if (!video.loop) {
 		// Wait until the video ends or errors.
 		await new Promise((resolve) => {
-			video.addEventListener("ended", resolve(), { once: true });
-			video.addEventListener("error", resolve(), { once: true });
+			video.addEventListener("ended", resolve, { once: true });
+			video.addEventListener("error", resolve, { once: true });
 		});
 	}
 
 	if (fadePromise) {
-		// Hold on black before removing the element.
+		// Hold on black before removing the element
 		await fadePromise;
 		await Wait(1000);
 	}
 	UIElement.get(options.videoId).remove();
 }
 
-function ensureCutsceneCurtain(rootId) {
+function ensureCurtain(rootId) {
 	let curtain = document.getElementById("engine-cutscene-curtain");
 	if (!curtain) {
-		curtain = document.createElement("div");
-		curtain.id = "engine-cutscene-curtain";
-		curtain.style.position = "absolute";
-		curtain.style.inset = "0";
-		curtain.style.background = "black";
-		curtain.style.opacity = "0";
+		curtain                     = document.createElement("div");
+		curtain.id                  = "engine-cutscene-curtain";
+		curtain.style.position      = "absolute";
+		curtain.style.inset         = "0";
+		curtain.style.background    = "black";
+		curtain.style.opacity       = "0";
 		curtain.style.pointerEvents = "none";
-		document.getElementById(rootId).appendChild(curtain);
+		curtain.style.zIndex        = "9999";
+		RenderPayload({ rootId, rootStyles: {}, replace: false, elements: curtain });
 	}
 
 	return curtain;
 }
 
-// Fade the curtain overlay to black.
-const fadeCutsceneToBlack = async () => await UIElement.get(ensureCutsceneCurtain(options.rootId).id).fadeTo(1, options.fadeOutSeconds);
-
-async function playEngineCutsceneInternal(payload, options) {
-	// Fade to black before the end of the cutscene.
-	const waitMs = Math.max(0, (payload.durationSeconds - payload.fadeLeadSeconds) * 1000);
-	await Wait(waitMs);
-	await fadeCutsceneToBlack(options);
+async function playEngineCutscene(payload, options) {
+	// Fade to black before the end of the cutscene
+	await Wait(Math.max(0, (payload.durationSeconds - payload.fadeLeadSeconds) * 1000));
+	await UIElement.get(ensureCurtain(options.rootId).id).fadeTo(1, options.fadeOutSeconds);
 	await Wait(payload.fadeLeadSeconds * 1000);
 	await Wait(1000);
 	return;
 }
 
-async function PlayRenderedCutscene(payload, options = defaultCutsceneConfig) {
-	const resolved = ValidateCutscenePayload(payload, "rendered");
-	if (resolved === null) return false;
+// Play a "rendered" video or an "engine" cutscene
+async function Play(payload, type, options = defaultCutsceneConfig) {
+	const normalized = ValidateCutscenePayload(payload, type);
+	if (normalized === null) return false;
 
 	if (CONFIG.Debug.Skip.Cutscene === true) {
-		Log("ENGINE", "Rendered cutscene skipped by settings.", "log", "Cutscene");
+		Log("ENGINE", `Cutscene (${type}) skipped by settings.`, "log", "Cutscene");
 		return false;
 	}
 
-	await playRenderedCutsceneInternal(resolved, options);
+	// Note: Playing the cutscene creates a missing root.
+	const newRoot = document.getElementById(options.rootId) === null;
+	type === "rendered" ? await playRenderedCutscene(normalized, options) : await playEngineCutscene(normalized, options);
+
+	// Remove a root made just for this cutscene.
+	if (newRoot) UIElement.removeRoot(options.rootId);
 	return true;
 }
 
-async function PlayEngineCutscene(payload, options = defaultCutsceneConfig) {
-	const resolved = ValidateCutscenePayload(payload, "engine");
-	if (resolved === null) return false;
-
-	if (CONFIG.Debug.Skip.Cutscene === true) {
-		Log("ENGINE", "Engine cutscene skipped by settings.", "log", "Cutscene");
-		return false;
-	}
-
-	await playEngineCutsceneInternal(resolved, options);
-	return true;
-}
-
-export { PlayEngineCutscene, PlayRenderedCutscene };
+export { Play };

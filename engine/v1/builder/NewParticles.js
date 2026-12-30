@@ -25,7 +25,7 @@ import {
 } from "../math/Vector3.js";
 import { Clamp01, Lerp, Unit, UnitVector3 } from "../math/Utilities.js";
 import { CONFIG, PERFORMANCE_SCALING } from "../core/config.js";
-import { Log } from "../core/meta.js";
+import { AssignFields, Log } from "../core/meta.js";
 
 /* === SPAWN SURFACE === */
 
@@ -189,27 +189,14 @@ function synthesizeGroupDefinition(templateId, resolved, position, size, index, 
 		type             : "particle",
 		blueprintId      : templateId,
 		animations       : {},
-		customEvents     : {
-			spawn          : false,
-			despawn        : false,
-			actionChange   : false,
-			collision      : false,
-			groundedChange : false,
-			damageReceived : false,
-			damageInflicted: false,
-		},
+		customEvents     : AssignFields([], "Lifetime", "Physics", "State", "Combat"),
 		collisionOverride: { physics: "aabb", hurtbox: null, hitbox: null },
 		velocity,
 		movement: {
 			start       : position.clone(),
 			end         : position.clone(),
 			speed       : new Unit(0, "cnu"),
-			repeat      : false,
-			backAndForth: false,
 			jumpInterval: 0,
-			jumpOnSight : false,
-			disappear   : false,
-			chase       : false,
 			physics     : {
 				gravity   : resolved.physics === "full",
 				buoyancy  : false,
@@ -217,11 +204,12 @@ function synthesizeGroupDefinition(templateId, resolved, position, size, index, 
 				correction: false,
 				collision : resolved.physics !== "none",
 			},
+			...AssignFields(false, "repeat", "backAndForth", "jumpOnSight", "disappear", "chase")
 		},
 		model: {
 			spawnSurfaceId: particleSurfaceId,
 			rootTransform : {
-				position: position.clone(),
+				position,
 				rotation: new UnitVector3(0, 0, 0, "radians"),
 				scale   : ToVector3(1),
 				pivot   : new UnitVector3(0, 0, 0, "cnu"),
@@ -237,22 +225,22 @@ function synthesizeGroupDefinition(templateId, resolved, position, size, index, 
 class particleGroup {
 	constructor(entity, request, resolved, halfAngle) {
 		const variance = resolved.color.variance;
-		this.entity           = entity;
-		this.request          = { ...request, position: request.position.clone(), mode: "sibling" };
-		this.physicsMode      = resolved.physics;
-		this.display          = {
+		this.entity      = entity;
+		this.request     = { ...request, position: request.position.clone(), mode: "sibling" };
+		this.physicsMode = resolved.physics;
+		this.display     = {
 			color: {
 				start     : resolved.color.start,
 				end       : resolved.color.end === null ? resolved.color.start : resolved.color.end,
 				brightness: { variance, partOffsets: entity.model.parts.map(() => randomVariance(variance)) },
 			},
 		};
-		this.halfAngle        = halfAngle;
-		this.target           = request.target;
-		this.targetKey        = request.target === null ? null : `${request.target.type}::${request.target.id}::${request.target.partId}`;
-		this.parent           = {               // The carrier this group follows
-			rotation    : request.rotation,     // The carrier's live rotation
-			lastRotation: null,                 // The rotation offset.world was last turned by
+		this.halfAngle = halfAngle;
+		this.target    = request.target;
+		this.targetKey = request.target === null ? null : `${request.target.type}::${request.target.id}::${request.target.partId}`;
+		this.parent    = {                                          // The followed target
+			rotation    : request.rotation,                         // The parent's live rotation
+			lastRotation: null,                                     // The rotation offset.world was last turned by
 			offset      : { local: request.offset === null ? null : request.offset.clone(), world: null },
 		};
 		this.orphaned         = false;
@@ -288,20 +276,19 @@ class particleGroup {
 		}
 
 		// Only turn the offset when the carrier has turned.
-		const parent = this.parent;
-		parent.rotation = transform.rotation;
-		if (parent.lastRotation === null || !CompareVector3(parent.lastRotation, parent.rotation)) {
-			parent.lastRotation = parent.rotation.clone();
-			parent.offset.world = RotateByEuler(parent.offset.local, parent.rotation);
+		this.parent.rotation = transform.rotation;
+		if (this.parent.lastRotation === null || !CompareVector3(this.parent.lastRotation, this.parent.rotation)) {
+			this.parent.lastRotation = this.parent.rotation.clone();
+			this.parent.offset.world = RotateByEuler(this.parent.offset.local, this.parent.rotation);
 		}
 
 		// Move the request position, rotation and spawn origin with the target. New siblings spawn there too.
-		this.request.position.set(transform.position).add(parent.offset.world);
-		this.request.rotation = parent.rotation;
+		this.request.position.set(transform.position).add(this.parent.offset.world);
+		this.request.rotation = this.parent.rotation;
 		this.lifecycle.spawn.origin.position.set(this.request.position).add(this.lifecycle.spawn.origin.correction);
 	}
 
-	// Stop recycling and end the group when its decay finishes.
+	// End the group once it decays
 	orphan() {
 		this.orphaned             = true;
 		this.lifecycle.lifespanMs = this.lifecycle.duration.endTimeMs;
@@ -343,8 +330,9 @@ class particleGroup {
 		this.entity.transform.scale = ToVector3(1);
 		this.entity.velocity.set(randomInCone(carrierAxis(lifecycle.spawn.axis, parent.rotation), this.halfAngle));
 
-		// Clear the last collision key to let the new life fire its own collision event.
+		// Clear the last collision key and squeeze to let the new life fire its own collision events.
 		this.entity.physics.lastFrame.collisionKey = "";
+		this.entity.physics.lastFrame.squeezed     = false;
 
 		// Re-roll each particle's brightness offset and restore the start color and alpha.
 		this.entity.model.parts.forEach((part, index) => {
@@ -406,7 +394,7 @@ function GenerateParticles(request, textureScale, faceTextureStore) {
 	const multiplier = PERFORMANCE_SCALING.Density.Particles[CONFIG.Performance.Particles];
 	if (multiplier === 0) {
 		Log("ENGINE", "Particles disabled: PERFORMANCE.Particles is Disabled.", "warn", "Level");
-		return { groups: [] };
+		return [];
 	}
 
 	const resolved  = resolveRequest(particleTemplates[request.templateId], request.overrides);
@@ -423,9 +411,8 @@ function GenerateParticles(request, textureScale, faceTextureStore) {
 
 		const entity = BuildEntity(
 			synthesizeGroupDefinition(request.templateId, resolved, request.position, size, index, velocity),
-			particleSurfaceMap,
-			textureScale, faceTextureStore
-		).entity;
+			particleSurfaceMap, textureScale, faceTextureStore
+		);
 
 		// Center the group vertically on the request position instead of standing on it.
 		entity.transform.position.y += request.position.y - (entity.fullAabb.min.y + entity.fullAabb.max.y) * 0.5;
@@ -445,7 +432,7 @@ function GenerateParticles(request, textureScale, faceTextureStore) {
 	});
 
 	request.emitter.groups += groups.length;
-	return { groups };
+	return groups;
 }
 
 // Place a generator on its carrier.
@@ -472,13 +459,13 @@ function ParticleGeneratorRequests(carrier, kind) {
 	return sources.filter((source) => source.particle !== null).map((source) => {
 		const { offset, position, rotation } = GeneratorPlacement(source.particle, source.mesh, source.mesh.transform);
 		return {
-			templateId: source.particle.id,
-			position, offset, rotation,
-			area      : source.particle.area,
-			overrides : source.particle.overrides,
-			mode      : "generator",
-			target    : source.target,
+			templateId  : source.particle.id,
+			area        : source.particle.area,
+			overrides   : source.particle.overrides,
+			mode        : "generator",
+			target      : source.target,
 			customEvents: source.particle.customEvents,
+			position, offset, rotation,
 		};
 	});
 }

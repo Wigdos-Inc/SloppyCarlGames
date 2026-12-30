@@ -466,13 +466,14 @@ function ScatterProgram(gl) {
 	return createLinkedProgram(gl, {
 		vertexShaderSource: vertexShaderSource,
 		fragmentShaderSource: createFoggedTextureFragmentShader(
-			"in float v_cullAlpha;",
-			"vec4(texel.rgb, texel.a * v_cullAlpha)"
+			"uniform float u_alpha; in float v_cullAlpha;",
+			"vec4(texel.rgb, texel.a * v_cullAlpha * u_alpha)"
 		),
 		uniformNames: {
 			projection  : "u_projection",
 			view        : "u_view",
 			texture     : "u_texture",
+			alpha       : "u_alpha",              // The host's fade, 1 unless the camera is fading it
 			fogFull     : "u_fogFull",
 			colorShift  : "u_colorShift",
 			underwater  : "u_underwater",

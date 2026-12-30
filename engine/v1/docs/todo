@@ -182,7 +182,7 @@ Version Goals:
       - Turns can be smoothed.
       - Cutscene addon. It's no longer player-dependent and moves based on authored timing.
   1. Bug Fixing
-    - 
+    - Standing on cylinders causes weird teleporting (Bigger cylinders might make this easier to recreate)
 - 0.37: Workers (Multi-Threading) [PENDING]
   - Needs a full scoping pass.
   - Consider a coordinator/state manager. If small, an exported "Workforce" object in meta.js acting as the state manager could work quite well. It'd check if workers are available and assign them.

@@ -134,10 +134,10 @@ async function RequestLevelCreate(request, options) {
 		};
 	}
 
-	ENGINE.UI.ClearUI("engine-ui-root");
-	ENGINE.Audio.StopMusic();
+	ENGINE.UI.Clear("engine-ui-root");
+	ENGINE.Audio.Music.Stop();
 
-	const sceneGraph = await ENGINE.Level.CreateLevel(payload, {
+	const sceneGraph = await ENGINE.Level.Build(payload, {
 		source: "testGame",
 		renderOptions: {
 			rootId: "engine-level-root",
@@ -147,7 +147,7 @@ async function RequestLevelCreate(request, options) {
 
 	if (sceneGraph && payload.music && payload.music.src) {
 		const trackName = payload.music.name || `LEVEL_${payload.id}`;
-		ENGINE.Audio.PlayMusic(trackName, payload.music.src, payload.music);
+		ENGINE.Audio.Music.Play(trackName, payload.music.src, payload.music);
 	}
 
 	return payload;

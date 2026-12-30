@@ -9,7 +9,6 @@
 // Uses builder/NewEntity.js to re-pose the model and reset the input frame.
 
 import { Log, SendEvent } from "../core/meta.js";
-import { CONFIG } from "../core/config.js";
 import { Unit, UnitVector3 } from "../math/Utilities.js";
 import { CloneVector3, RotateByEuler, ToVector3, WORLD_NORMALS } from "../math/Vector3.js";
 import { NewInputFrame, UpdateEntityModel } from "../builder/NewEntity.js";
@@ -159,15 +158,15 @@ function SetPlayerAction(action) {
 
 	Log("ENGINE", `Player action: ${lastAction} → ${action}`, "log", "Player");
 
-	if (playerState.customEvents.actionChange && CONFIG.CustomEvents.Entities.ActionChange) {
-		SendEvent("PLAYER_ACTION_CHANGE", {
-			id        : playerState.id,
-			type      : playerState.type,
-			position  : CloneVector3(playerState.transform.position),
-			velocity  : CloneVector3(playerState.velocity),
-			lastAction, action,
-		});
-	}
+	if (playerState.customEvents.State.includes("movement")) SendEvent("PLAYER_STATE", {
+		type      : "movement",
+		label     : action,
+		objectType: playerState.type,
+		id        : playerState.id,
+		position  : CloneVector3(playerState.transform.position),
+		velocity  : CloneVector3(playerState.velocity),
+		lastAction, action,
+	});
 }
 
 // Pick the player's action once physics, collision and damage have run.
@@ -207,7 +206,12 @@ function TriggerPlayerDeath() {
 	if (playerState.action === "Dead") return;
 
 	KillPlayer();
-	SendEvent("PLAYER_DEATH", {});
+	if (playerState.customEvents.Lifetime.includes("despawn")) SendEvent("PLAYER_LIFETIME", {
+		type      : "despawn",
+		label     : "death",
+		objectType: playerState.type,
+		id        : playerState.id,
+	});
 
 	setTimeout(() => RespawnPlayer(), 200);
 }

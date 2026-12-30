@@ -1,17 +1,17 @@
-// Runs the camera: picks the active mode from the level's camera set each frame, then places it.
+// Picks the active camera mode and places the camera.
 
-// Used by handlers/game/Level.js and Simulator.js around the player and physics updates.
+// Used by handlers/game/Level.js and Simulator.js to run the camera.
 // Used by handlers/Controls.js for camera input.
-// Used by core/ini.js to give the game the camera position.
+// Used by core/ini.js to give the game camera control.
+// Uses core/validate.js to check the game's camera switches.
 // Uses camera/Sets.js to resolve the level's set.
 // Uses camera/Modes.js for the modes.
-// Uses physics/Collision.js and math/Collision.js to find and raycast camera blockers.
 // Uses player/Master.js to measure loops against the player's height.
 
 import { CONFIG, CAMERA_TUNING } from "../core/config.js";
-import { EPSILON, Log, SendEvent } from "../core/meta.js";
+import { AssignFields, EPSILON, Log, SendEvent } from "../core/meta.js";
+import { ValidateRuntime } from "../core/validate.js";
 import {
-	AbsoluteVector3,
 	AddVector3,
 	AngleBetweenVector3,
 	AzimuthTurnVector3,
@@ -21,21 +21,23 @@ import {
 	LerpVector3,
 	ResolveVector3Axis,
 	RotateByEuler,
+	RotateTowardVector3,
 	ScaleVector3,
 	SubtractVector3,
 	ToVector3,
+	TransportVector3,
+	Vector3Distance,
 	Vector3Length,
 	ProjectOntoPlane,
 	WORLD_NORMALS,
+	Vector3Sq,
 } from "../math/Vector3.js";
-import { RayAABBIntersect, RayAABBDetailedBoundsIntersect, RayDetailedBoundsIntersect } from "../math/Collision.js";
-import { BroadphaseCollectCandidates, IsCutByVoid, HostVoids } from "../physics/Collision.js";
-import { Clamp, DegreesToRadians, Lerp, Unit, UnitVector3 } from "../math/Utilities.js";
+import { Clamp, DegreesToRadians, Lerp, SmoothStep, Unit, UnitVector3 } from "../math/Utilities.js";
 import { PlayerHeight } from "../player/Master.js";
 import { ResolveCameraSet } from "./Sets.js";
-import { CAMERA_MODES, AimPoint, ResetCameraModes } from "./Modes.js";
+import { CAMERA_MODES, DetectBlockers, ResetCameraModes, SetManualView } from "./Modes.js";
 
-// FreeCam overrides every mode only while global debug mode is on.
+// FreeCam takes over while debug mode allows it.
 const freeCamOverride = () => CONFIG.Debug.All === true && CONFIG.Debug.Levels.FreeCam === true;
 
 // Shapes the camera treats as ramps.
@@ -43,22 +45,22 @@ const rampShapes = new Set(["ramp-simple", "ramp-complex"]);
 
 // Mode-shared loop progress tracking.
 const loop = {
-	running     : false,                           // The player is tilting around a loop surface
-	active      : false,                           // The camera has engaged loop framing
-	turned      : new Unit(0, "radians"),          // How far the player has tilted around the loop so far
-	startUpY    : 1,                               // How upright the player stood when this run began (1 is flat ground)
-	arc         : new Unit(0, "cnu"),              // Distance the player has travelled around the loop this run
-	arcTurn     : new Unit(0, "radians"),          // How far the player tilted over their arc
-	radius      : new Unit(0, "cnu"),              // Estimated from distance travelled per tilt
-	axis        : ToVector3(0),                    // Line the loop curves around, like a wheel's axle
-	center      : new UnitVector3(0, 0, 0, "cnu"), // Estimated loop center
-	lastUp      : CloneVector3(WORLD_NORMALS.Up),  // The player's tilt last frame
-	lastPosition: new UnitVector3(0, 0, 0, "cnu"), // The player's last position that counted as loop travel
+	running     : false,                                // Whether the player is tilting around a loop
+	active      : false,                                // Whether the player counts as looping
+	turned      : new Unit(0, "radians"),               // How far the player has tilted around the loop
+	startUpY    : 1,                                    // How upright the player started (1 = flat ground)
+	arc         : new Unit(0, "cnu"),                   // Distance travelled around the loop
+	arcTurn     : new Unit(0, "radians"),               // How far the player tilted over the arc
+	radius      : new Unit(0, "cnu"),                   // Estimated loop radius
+	axis        : ToVector3(0),                         // Line the loop curves around, like a wheel's axle
+	center      : new UnitVector3(0, 0, 0, "cnu"),      // Estimated loop center
+	lastUp      : CloneVector3(WORLD_NORMALS.Up),       // The player's tilt last frame
+	lastPosition: new UnitVector3(0, 0, 0, "cnu"),      // Last position that counted as loop travel
 };
 
-// Camera trigger state: the forced mode, and which triggers the player is in or has fired.
+// The forced mode and the state of the camera triggers.
 const triggers = {
-	forced : null,
+	...AssignFields(null, "forced", "addons", "setup"),
 	inside : new Set(),
 	entered: new Set(),
 	fired  : new Set(),
@@ -67,45 +69,53 @@ const triggers = {
 // Cached ramp check for the current ground surface.
 const ground = { surfaceId: null, onRamp: false };
 
-// Context handed to the active mode each step.
+// Live context for the camera
 const frame = {
-	cameraState : null,
-	target      : null,
-	set         : null,
-	payloadMeta : null,
+	...AssignFields(null, "cameraState", "target", "sceneGraph", "set", "addons", "payloadMeta", "lastMode"),
+	simulating  : false,                               // Whether the Simulator runs the camera
+	setup       : null,                                // The active mode's setup. Null in manual mode
+	mode        : null,                                // The running mode
+	framing     : null,                                // The Simulator's initial
 	loop,
-	lastMode    : null,                                // Mode before this one, or null at level start
-	leftLoop    : false,                               // A loop situation ended this frame
+	leftLoop    : false,                               // Whether a loop ended this frame
 	speedShare  : 0,                                   // Surface speed as a share of top speed (0 to 1)
 	onRamp      : false,
-	onSmallLoop : false,                               // Standing on a loop surface too tight to count as large
+	onSmallLoop : false,                               // Whether the player stands on a small loop
 	deltaSeconds: 0,
-	follow      : 0,                                   // How far the pivot catches up to the target this frame (0 to 1)
-	aimHeight   : 0,                                   // The level's look height, in character heights
-	aimShare    : 0,                                   // Eased look height, which eases to body center in loops
+	follow      : 0,                                   // How far the camera catches up this frame (0 to 1)
+	aimHeight   : 0,                                   // The active setup's look height, in character heights
+	aimShare    : 0,                                   // The current look height, eased
 };
 
-// Mode the set picks for the current situation. A trigger release returns to it.
+// The set's mode for the current situation.
 let setMode = null;
 
-// Live camera position tracking.
-let latestCameraPosition = null;
+// The ease from one mode's view to the next.
+const blend = {
+	elapsed: Infinity,                                 // Seconds since the switch
+	look   : null,                                     // Aim direction at the switch
+	reach  : 0,                                        // Distance to the aim at the switch
+	last   : { position: new UnitVector3(0, 0, 0, "cnu"), target: new UnitVector3(0, 0, 0, "cnu"), forward: null, right: null, up: null },
+	own    : { position: new UnitVector3(0, 0, 0, "cnu"), target: new UnitVector3(0, 0, 0, "cnu"), forward: null, right: null, up: null },
+};
 
-// Tell the game the player's loop engaged or released.
-function sendLoopEvent(playerState, name, detail) {
-	if (!playerState.customEvents.loop || !CONFIG.CustomEvents.Entities.Loop) return;
-	SendEvent(name, {
-		id      : playerState.id,
-		type    : playerState.type,
-		position: CloneVector3(playerState.transform.position),
-		velocity: CloneVector3(playerState.velocity),
+// Tell the game when a loop engages or releases.
+function sendLoopEvent(playerState, label, detail) {
+	if (!playerState.customEvents.State.includes("loop")) return;
+	SendEvent("PLAYER_STATE", {
+		type      : "loop",
+		label,
+		objectType: playerState.type,
+		id        : playerState.id,
+		position  : CloneVector3(playerState.transform.position),
+		velocity  : CloneVector3(playerState.velocity),
 		...detail,
 	});
 }
 
 // End the loop run.
 function releaseLoop(playerState, reason) {
-	if (loop.active) sendLoopEvent(playerState, "PLAYER_LOOP_RELEASED", { reason });
+	if (loop.active) sendLoopEvent(playerState, "released", { reason });
 	resetLoop();
 }
 
@@ -119,7 +129,7 @@ function resetLoop() {
 	loop.radius.value  = 0;
 }
 
-// Check whether the movement goes around the axis instead of along it (within an angle limit).
+// Check whether the movement goes around the axis instead of along it
 function travelsAround(velocity, axis, lean) {
 	const along = DotVector3(velocity, axis);
 	return Math.abs(along) < Vector3Length(SubtractVector3(velocity, ScaleVector3(axis, along))) * Math.tan(lean.toRadians());
@@ -130,11 +140,12 @@ function alongTube(sceneGraph, surfaceId, position, axis) {
 	const lines = sceneGraph.surfaces.tubes.get(surfaceId);
 	if (lines === undefined) return true;
 
-	// Find which way the tube runs at the closest point of its centerline.
+	// Find which way the tube runs near the player
 	let closest = Infinity, tangent = null;
 	for (const line of lines) for (let i = 0; i < line.length; i++) {
 		const distance = Vector3Length(SubtractVector3(line[i], position));
 		if (distance >= closest) continue;
+
 		closest = distance;
 		tangent = SubtractVector3(line[Math.min(i + 1, line.length - 1)], line[Math.max(i - 1, 0)]);
 	}
@@ -148,7 +159,7 @@ function trackLoop(playerState, sceneGraph) {
 	const { Player, ExitLeanGrace } = CAMERA_TUNING.Loops;
 	const { transform, physics: { medium, grounded, lastFrame, correction: { alignedUp, contactGrace } }, velocity, character } = playerState;
 
-	// Turn the axis with heading changes, keeping only the leftover tilt.
+	// Separate the player's turning from their tilting.
 	const bend = AzimuthTurnVector3(loop.lastUp, alignedUp);
 	const bent = RotateByEuler(loop.lastUp, bend);
 	if (loop.running) loop.axis = RotateByEuler(loop.axis, bend);
@@ -156,7 +167,7 @@ function trackLoop(playerState, sceneGraph) {
 	const turn = AngleBetweenVector3(bent, alignedUp);
 	const moved = SubtractVector3(transform.position, loop.lastPosition);
 
-	// Movement around the loop axis, ignoring movement along it.
+	// Ignore movement along the loop's axis
 	const around = loop.running ? SubtractVector3(moved, ScaleVector3(loop.axis, DotVector3(moved, loop.axis))) : moved;
 	const onLoop = grounded && sceneGraph.surfaces.loops[medium].has(lastFrame.groundSurfaceId);
 
@@ -164,43 +175,43 @@ function trackLoop(playerState, sceneGraph) {
 	const release = !grounded && contactGrace <= EPSILON ? "lost ground" : grounded && !onLoop 
 		? "left loop surface"
 		: Vector3Length(ProjectOntoPlane(velocity, alignedUp)) < 0.5 * CONFIG.Physics.Correction.MinGripSpeed[medium] * character.meta.maxSpeed.value
-			? "too slow to grip" : loop.radius.value > 0 && Vector3Length(moved) > ExitLeanGrace * loop.radius.value
-				? "ran straight" : null;
+			? "too slow to grip" 
+			: loop.radius.value > 0 && Vector3Length(moved) > ExitLeanGrace * loop.radius.value ? "ran straight" : null;
 
-	// Track whether this frame made loop progress.
+	// Track whether this frame made loop progress
 	let progressed = false;
 	if (release) releaseLoop(playerState, release);
 	else if (onLoop && turn > EPSILON) {
 		const frameAxis = ResolveVector3Axis(CrossVector3(bent, alignedUp));
 		if (!loop.running) {
-			loop.running = true;
-			loop.axis = frameAxis;
+			loop.running  = true;
+			loop.axis     = frameAxis;
 			loop.startUpY = loop.lastUp.y;
 		}
 
-		// Count cresting or curving back against the loop's turn.
 		const along = DotVector3(SubtractVector3(alignedUp, bent), around) > 0 ? -turn : turn * DotVector3(frameAxis, loop.axis);
 
-		// Estimate the radius from distance travelled per angle turned.
+		// Estimate the loop's radius.
 		if (along > 0 && loop.turned.value > 0) {
 			loop.arc.value += Vector3Length(around);
 			loop.arcTurn.value += along;
 			loop.radius.value = loop.arc.value / loop.arcTurn.value;
 		}
 
-		// Move the center along the axis with the player, and ease it across over half a lap.
+		// Move the loop's center along with the player.
 		if (loop.active && along > 0) {
 			const offset = SubtractVector3(AddVector3(transform.position, ScaleVector3(alignedUp, loop.radius.value)), loop.center);
-			const axial = ScaleVector3(loop.axis, DotVector3(offset, loop.axis));
+			const axial  = ScaleVector3(loop.axis, DotVector3(offset, loop.axis));
 			loop.center.set(AddVector3(loop.center, AddVector3(axial, ScaleVector3(SubtractVector3(offset, axial), Math.min(1, along / Math.PI)))));
 		}
 
-		// Blend the axis toward this frame's turn, weighted over the last half lap.
+		// Ease the axis toward this frame's turn.
 		if (along > 0) {
 			loop.axis = ResolveVector3Axis(AddVector3(ScaleVector3(loop.axis, Math.min(loop.turned.value, Math.PI)), ScaleVector3(frameAxis, along)));
 		}
 		loop.turned.value += along;
 		progressed = along > 0 && travelsAround(playerState.velocity, loop.axis, loop.active ? Player.ExitLean : Player.EnterLean);
+
 		if (loop.turned.value <= 0) releaseLoop(playerState, "curved back or crested");
 		else if (
 			!loop.active &&
@@ -212,16 +223,33 @@ function trackLoop(playerState, sceneGraph) {
 			// Engage once the player has turned far enough around a loop.
 			loop.center.set(AddVector3(transform.position, ScaleVector3(alignedUp, loop.radius.value)));
 			loop.active = true;
-			sendLoopEvent(playerState, "PLAYER_LOOP_ENGAGED", { axis: CloneVector3(loop.axis), center: CloneVector3(loop.center), radius: loop.radius.value });
+			sendLoopEvent(playerState, "engaged", { axis: CloneVector3(loop.axis), center: CloneVector3(loop.center), radius: loop.radius.value });
 		}
 	}
 	else if (loop.active) {
-		// Between curves, slide the center along the axis to keep up with the player.
 		loop.center.set(AddVector3(loop.center, ScaleVector3(loop.axis, DotVector3(SubtractVector3(transform.position, loop.center), loop.axis))));
 	}
 
 	loop.lastUp = CloneVector3(alignedUp);
 	if (progressed || !loop.running) loop.lastPosition.set(transform.position);
+}
+
+function forceMode(mode, addons, setup) {
+	triggers.forced = mode === "release" ? null : mode;
+	triggers.addons = addons;
+	triggers.setup  = setup;
+}
+
+const addonNames = (addons) => addons === null ? "" : ` [${addons.map((addon) => addon.id).join(", ")}]`;
+
+// Pick a mode's addons and setup, a forced mode's own first.
+function modeParts(mode) {
+	const forced     = mode === triggers.forced, setAddons = frame.set.addons[mode];
+	const levelSetup = mode === "manual" ? null : frame.sceneGraph.cameraConfig[mode];
+	return {
+		addons: forced ? triggers.addons ?? setAddons  : setAddons,
+		setup : forced ? triggers.setup  ?? levelSetup : levelSetup,
+	};
 }
 
 // Apply camera triggers when the player enters them.
@@ -236,32 +264,32 @@ function readCameraTriggers(playerState) {
 		if (triggers.inside.has(id) || triggers.fired.has(id)) continue;
 		if (item.trigger.activateOnce) triggers.fired.add(id);
 
-		const mode = item.trigger.payload.mode;
-		triggers.forced = mode === "release" ? null : mode;
-		Log("ENGINE", `Camera trigger ${id}: ${mode}`, "log", "Level");
+		const { mode, addons, setup } = item.trigger.payload;
+		forceMode(mode, addons, setup);
+		Log("ENGINE", `Camera trigger ${id}: ${mode}${addonNames(addons)}${setup === null ? "" : " with its own setup"}`, "log", "Level");
 	}
 
-	// Keep this frame's triggers as the ones the player is inside.
+	// Remember which triggers the player is inside.
 	[triggers.inside, triggers.entered] = [triggers.entered, triggers.inside];
 }
 
 // Check whether a surface is a ramp.
 function isRampSurface(sceneGraph, surfaceId) {
-	const { terrain, obstacles } = sceneGraph;
-	const mesh = terrain.entries.find((entry) => entry.id === surfaceId);
+	const mesh = sceneGraph.terrain.entries.find((entry) => entry.id === surfaceId);
 	if (mesh !== undefined) return rampShapes.has(mesh.primitive);
 
-	// Count an obstacle part if all of its obstacle's parts are ramps.
-	const part = obstacles.entries.find((entry) => entry.id === surfaceId);
-	return part !== undefined && obstacles.groups[part.meta.group].parts.every((other) => rampShapes.has(other.primitive));
+	// An obstacle counts when all its parts are ramps.
+	const part = sceneGraph.obstacles.entries.find((entry) => entry.id === surfaceId);
+	return part !== undefined && sceneGraph.obstacles.groups[part.meta.group].parts.every((other) => rampShapes.has(other.primitive));
 }
 
 // Measure speed along the surface as a share of top speed.
 function surfaceSpeedShare(playerState) {
-	return Clamp(Vector3Length(ProjectOntoPlane(playerState.velocity, playerState.physics.correction.alignedUp)) / playerState.character.meta.maxSpeed.value, 0, 1);
+	const surfaceSpeed = Vector3Length(ProjectOntoPlane(playerState.velocity, playerState.physics.correction.alignedUp));
+	return Clamp(surfaceSpeed / playerState.character.meta.maxSpeed.value, 0, 1);
 }
 
-// Pick the camera situation: loop first, then slope, then speed.
+// Pick the camera situation.
 function detectSituation(playerState, sceneGraph) {
 	const surfaceId = playerState.physics.lastFrame.groundSurfaceId;
 	if (surfaceId !== ground.surfaceId) {
@@ -273,7 +301,7 @@ function detectSituation(playerState, sceneGraph) {
 	trackLoop(playerState, sceneGraph);
 	const largeLoopRadius = CAMERA_TUNING.Modes.Triggers.LargeLoopScale * PlayerHeight(playerState).value;
 
-	// Check for a small loop surface, ignoring tubes that bend instead of loop.
+	// Check for a small loop, ignoring bent tubes.
 	const tilt = ResolveVector3Axis(CrossVector3(WORLD_NORMALS.Up, playerState.physics.correction.alignedUp));
 	const surfaceLoopRadius = sceneGraph.surfaces.loops[playerState.physics.medium].get(surfaceId);
 	frame.onSmallLoop = (
@@ -282,13 +310,12 @@ function detectSituation(playerState, sceneGraph) {
 		alongTube(sceneGraph, surfaceId, playerState.transform.position, tilt)
 	);
 
-	// During a loop, treat a small loop as large once the player strays from it.
+	// Treat a small loop as large once the player strays from it.
 	if (loop.active) {
-		const radius = loop.radius.value;
 		return (
-			radius > 0 &&
-			radius < largeLoopRadius &&
-			Vector3Length(SubtractVector3(playerState.transform.position, loop.center)) <= 2 * radius
+			loop.radius.value > 0 &&
+			loop.radius.value < largeLoopRadius &&
+			Vector3Length(SubtractVector3(playerState.transform.position, loop.center)) <= 2 * loop.radius.value
 		) ? "smallLoop" : "largeLoop";
 	}
 
@@ -299,134 +326,78 @@ function detectSituation(playerState, sceneGraph) {
 		: frame.speedShare >= CAMERA_TUNING.Modes.Triggers.FastSpeedFraction ? "fastMovement" : "slowMovement";
 }
 
+function copyView(into, view) {
+	into.position.set(view.position);
+	into.target.set(view.target);
+	into.forward = view.forward;
+	into.right   = view.right;
+	into.up      = view.up;
+}
+
+// Check whether the camera is still easing into the active mode
+const easing = () => blend.elapsed < CAMERA_TUNING.Modes.SwitchMs / 1000;
+
+// Show the camera partway between the old view and the new.
+function showBlend() {
+	const { last, own } = blend, cameraState = frame.cameraState;
+	copyView(own, cameraState);
+
+	const share = SmoothStep(0, CAMERA_TUNING.Modes.SwitchMs / 1000, blend.elapsed);
+	const turn  = (start, end) => RotateTowardVector3(start, end, AngleBetweenVector3(start, end) * share);
+
+	// Ease the position and the aim.
+	const modeLook = ResolveVector3Axis(SubtractVector3(own.target, own.position));
+	const look     = turn(blend.look, modeLook);
+	const reach    = Lerp(blend.reach, Vector3Distance(own.target, own.position), share);
+	cameraState.position.set(LerpVector3(last.position, own.position, share));
+	cameraState.target.set(AddVector3(cameraState.position, ScaleVector3(look, reach)));
+
+	// Ease the screen's top along with the aim.
+	const lastUp = TransportVector3(last.up, blend.look, look), modeUp = TransportVector3(own.up, modeLook, look);
+	cameraState.up      = ResolveVector3Axis(ProjectOntoPlane(turn(lastUp, modeUp), look));
+	cameraState.forward = turn(last.forward, own.forward);
+	cameraState.right   = ResolveVector3Axis(CrossVector3(cameraState.forward, cameraState.up));
+}
+
 // Switch modes, starting the new one from the current camera.
 function activateMode(mode) {
 	frame.lastMode = frame.cameraState.activeMode;
-	CAMERA_MODES[mode].initialize(frame);
+
+	// Ease out of the current view.
+	if (frame.lastMode !== null && !frame.simulating) {
+		copyView(blend.last, frame.cameraState);
+		blend.look    = ResolveVector3Axis(SubtractVector3(blend.last.target, blend.last.position));
+		blend.reach   = Vector3Distance(blend.last.target, blend.last.position);
+		blend.elapsed = 0;
+	}
+
+	// Keep the last mode's guides visible in freeCam.
+	if (mode !== "freeCam") frame.cameraState.guides = [];
+	frame.mode = new CAMERA_MODES[mode](frame);
 	frame.cameraState.activeMode = mode;
 	Log("ENGINE", `Camera mode activated: ${mode} (${frame.cameraState.situation})`, "log", "Level");
 }
 
-function GetCameraPosition() {
-	return latestCameraPosition === null 
-		? Log("ENGINE", "GetCameraPosition can only be used while in a level", "error", "Level") 
-		: latestCameraPosition;
-}
-
-// Aim the starting camera from the level opening at the world's center.
+// Aim the opening camera at the world's center.
 function resolveDefaultLevelCamera(sceneGraph) {
-	const dimensions = sceneGraph.world.dimensions;
-	const target     = dimensions.clone().scale(0.5);
-	const position   = sceneGraph.cameraConfig.levelOpening.startPosition.clone();
-	const forward    = ResolveVector3Axis(SubtractVector3(target, position));
-	const right      = ResolveVector3Axis(CrossVector3(forward, WORLD_NORMALS.Up));
-	const up         = ResolveVector3Axis(CrossVector3(right, forward));
+	const dim      = sceneGraph.world.dimensions;
+	const target   = dim.clone().scale(0.5);
+	const position = sceneGraph.cameraConfig.levelOpening.startPosition.clone();
+	const forward  = ResolveVector3Axis(SubtractVector3(target, position));
+	const right    = ResolveVector3Axis(CrossVector3(forward, WORLD_NORMALS.Up));
+	const up       = ResolveVector3Axis(CrossVector3(right, forward));
 
 	return {
 		position, target, forward, right, up,
 		near: new Unit(0.1, "cnu"),
-		far : new Unit(dimensions.x + dimensions.y + dimensions.z, "cnu"),
+		far : new Unit(dim.x + dim.y + dim.z, "cnu"),
 	};
 }
 
-// Find the nearest obstruction along the camera arm.
-function checkCameraObstruction(origin, desiredCamPos, sceneGraph, radius, bodyAabb) {
-	const ray    = SubtractVector3(desiredCamPos, origin);
-	const rayLen = Vector3Length(ray);
-	if (rayLen < 0.01) return { obstructed: false, clippedDistance: rayLen };
+function placeOnRig({ runtime, aim, center, holdArm, tangent }) {
+	const { cameraState, follow } = frame, { direction, up } = runtime;
 
-	let closestT = rayLen, obstructed = false;
-
-	// Surround the center ray with four offset rays.
-	const dir     = ResolveVector3Axis(ray);
-	const side    = ResolveVector3Axis(CrossVector3(dir, Math.abs(dir.y) < 0.9 ? WORLD_NORMALS.Up : WORLD_NORMALS.Right));
-	const lift    = CrossVector3(side, dir);
-	const origins = [origin];
-	if (radius > 0) [side, lift].forEach((axis) => origins.push(AddVector3(origin, ScaleVector3(axis, radius)), AddVector3(origin, ScaleVector3(axis, -radius))));
-
-	const boomAabb = {
-		min: origin.clone().min(desiredCamPos).subtract(ToVector3(radius)),
-		max: origin.clone().max(desiredCamPos).add(ToVector3(radius)),
-	};
-	const candidates = BroadphaseCollectCandidates(sceneGraph, boomAabb, false, false);
-
-	for (const rayOrigin of origins) for (const candidate of candidates) {
-		let hit;
-		if (candidate.type === "voidWall") {
-			// Check whether the ray's start reaches the box.
-			if (!RayAABBIntersect(rayOrigin, dir, candidate.aabb).hit) continue;
-			hit = RayDetailedBoundsIntersect(candidate.detailedBounds, rayOrigin, dir, closestT);
-		} 
-		else {
-			hit = RayAABBDetailedBoundsIntersect(rayOrigin, dir, candidate.aabb, candidate.detailedBounds, closestT);
-		}
-
-		// Skip misses, hits from inside a shape, or anything past the closest hit so far.
-		if (!hit.hit || hit.inside || hit.t <= 0 || hit.t >= closestT) continue;
-
-		// Skip hits on parts of a surface that a void has cut away.
-		if (candidate.type !== "voidWall") {
-			if (IsCutByVoid(AddVector3(rayOrigin, ScaleVector3(dir, hit.t)), candidate.id, HostVoids(sceneGraph, candidate.type === "terrain"))) {
-				continue;
-			}
-		}
-
-		closestT = hit.t;
-		obstructed = true;
-	}
-
-	if (obstructed) {
-		// Pull the camera in front of the hit, but never inside the target's body.
-		const cameraRadius = CAMERA_TUNING.Body.Radius.value;
-		closestT = Math.max(cameraRadius + DotVector3(AbsoluteVector3(dir), SubtractVector3(bodyAabb.max, bodyAabb.min)) * 0.5, closestT - cameraRadius);
-	}
-
-	return { obstructed, clippedDistance: closestT };
-}
-
-// Snap the arm in on obstruction, and ease it back out once clear.
-function settleArmDistance(runtime, { obstructed, clippedDistance }, scaledDistance, deltaSeconds) {
-	const walls = CAMERA_TUNING.Walls;
-	if (obstructed) {
-		runtime.obstructionClear = 0;
-		runtime.targetDistance.value = clippedDistance;
-		if (!runtime.obstructionLogged) {
-			Log("ENGINE", `Camera obstruction detected at t=${clippedDistance.toFixed(2)}`, "log", "Level");
-			runtime.obstructionLogged = true;
-		}
-	}
-	else {
-		// Wait out a short hold before zooming back out.
-		runtime.obstructionClear += deltaSeconds;
-		runtime.targetDistance.value = runtime.obstructionClear >= walls.ReturnDelayMs / 1000
-			? scaledDistance
-			: Math.min(runtime.currentDistance.value, scaledDistance);
-		runtime.obstructionLogged = false;
-	}
-
-	// Smooth distance interpolation.
-	const rate = obstructed ? 100 * walls.ZoomStrength : 4 * walls.ReturnStrength;
-	runtime.currentDistance.math(Lerp, runtime.targetDistance.value, Math.min(1, rate * deltaSeconds));
-}
-
-// Place the camera on a mode's rig: aim, wall check, pivot lag, then view vectors.
-function placeOnRig({ runtime, scaledDistance, center: rigCenter, radius, holdArm, tangent }, sceneGraph, simulating) {
-	const { cameraState, target, deltaSeconds, follow } = frame;
-	const { direction, up } = runtime;
-
-	// Aim straight at the Simulator target, which has no body.
-	const targetPoint = simulating ? target.transform.position.clone() : AimPoint(frame);
-
-	const center     = rigCenter ?? targetPoint;
-	const desiredPos = center.clone().add(ScaleVector3(direction, scaledDistance));
-
-	// Skip the wall check in the Simulator, where the target sits inside its own bounds.
-	settleArmDistance(runtime, simulating
-		? { obstructed: false, clippedDistance: scaledDistance }
-		: checkCameraObstruction(center, desiredPos, sceneGraph, radius, target.physics.collision.aabb),
-	scaledDistance, deltaSeconds);
-
-	// Lag the pivot behind the target to stretch the arm with speed.
+	// Let the pivot lag behind the target.
 	runtime.pivot.set(LerpVector3(runtime.pivot, center, follow));
 
 	// Keep held arms from stretching with vertical lag.
@@ -437,95 +408,150 @@ function placeOnRig({ runtime, scaledDistance, center: rigCenter, radius, holdAr
 		const flatLag   = Vector3Length(level) > EPSILON ? ScaleVector3(ResolveVector3Axis(level), Vector3Length(lag)) : level;
 		const flatReach = Vector3Length(SubtractVector3(ScaleVector3(direction, reach), flatLag));
 		const along     = DotVector3(lag, direction);
-		reach = along + Math.sqrt(Math.max(0, flatReach ** 2 - DotVector3(lag, lag) + along ** 2));
+		reach = along + Math.sqrt(Math.max(0, flatReach ** 2 - Vector3Sq(lag) + along ** 2));
 	}
 	cameraState.position.set(AddVector3(runtime.pivot, ScaleVector3(direction, reach)));
 
-	// Build the view from the arm, flipping up past the top of its arc.
-	const look          = ResolveVector3Axis(SubtractVector3(targetPoint, cameraState.position));
+	// Build the view, upside down past the top of the arc.
+	const look          = ResolveVector3Axis(SubtractVector3(aim, cameraState.position));
 	const viewUp        = DotVector3(ProjectOntoPlane(up, look), tangent) < 0 ? ScaleVector3(up, -1) : up;
 	cameraState.forward = ScaleVector3(direction, -1);
 	cameraState.right   = ResolveVector3Axis(CrossVector3(cameraState.forward, viewUp));
 	cameraState.up      = ResolveVector3Axis(ProjectOntoPlane(viewUp, look));
-	cameraState.target.set(targetPoint);
+	cameraState.target.set(aim);
 }
 
-/**
- * Builds the level's camera state and starts the set's slowMovement mode.
- * @param {object | null} target — the player state, or null for a level without one.
- * @param {boolean} simulating — the Simulator runs plain orbitCam, whatever the set.
- */
+// Build the level's camera state
 function InitializeCameraState(sceneGraph, payloadMeta, target, simulating) {
 	resetLoop();
-	loop.lastUp = CloneVector3(target === null ? WORLD_NORMALS.Up : target.physics.correction.alignedUp);
+
+	loop.lastUp     = CloneVector3(target === null ? WORLD_NORMALS.Up : target.physics.correction.alignedUp);
 	triggers.forced = null;
+	triggers.addons = null;
+	triggers.setup  = null;
+
 	triggers.inside.clear();
 	triggers.fired.clear();
+
 	ground.surfaceId = null;
-	ground.onRamp = false;
+	ground.onRamp    = false;
+	blend.elapsed    = Infinity;
 
 	const levelBase   = resolveDefaultLevelCamera(sceneGraph);
-	const cameraState = { ...levelBase, activeSet: null, activeMode: null, situation: "slowMovement", looping: false, modeData: null };
+	const cameraState = {
+		...levelBase, 
+		...AssignFields(null, "activeSet", "activeMode", "looping", "modeData"),
+		situation: "slowMovement",
+		blockers : new Set(),
+		aspect   : window.innerWidth / window.innerHeight,
+		guides   : [],                                                                     // Debug lines of the active mode's track or nodes
+	};
 	frame.set             = ResolveCameraSet(sceneGraph.cameraConfig);
 	frame.payloadMeta     = payloadMeta;
 	frame.cameraState     = cameraState;
 	frame.target          = target;
+	frame.sceneGraph      = sceneGraph;
+	frame.simulating      = simulating;
+	frame.framing         = null;
 	frame.leftLoop        = false;
 	frame.speedShare      = 0;
 	frame.onRamp          = false;
-	frame.aimHeight       = sceneGraph.cameraConfig.aimHeight;
-	frame.aimShare        = sceneGraph.cameraConfig.aimHeight;
 	cameraState.activeSet = frame.set.name;
 	setMode               = frame.set.situations.slowMovement;
 
-	ResetCameraModes(sceneGraph.cameraConfig, levelBase);
-	activateMode(freeCamOverride() ? "freeCam" : simulating ? "orbitCam" : setMode);
-	latestCameraPosition = cameraState.position;
+	ResetCameraModes(sceneGraph, levelBase);
+	const mode   = freeCamOverride() ? "freeCam" : simulating ? "orbitCam" : setMode;
+	const parts  = modeParts(mode);
+	frame.addons = parts.addons;
+	frame.setup  = parts.setup;
+	activateMode(mode);
+
 	return cameraState;
 }
 
 /**
- * Before movement: read triggers, detect the situation, pick the mode and read look input. Writes `cameraState.modeData` for Movement.
+ * Pick the camera mode and read look input before movement.
  * @param {object} target — the player state, or the Simulator's follow target while simulating.
  */
 function PrepareCamera(sceneGraph, deltaSeconds, target, simulating) {
-	const cameraState = frame.cameraState;
-	const wasLooping = cameraState.looping;
-	frame.target = target;
+	const cameraState = frame.cameraState, wasLooping = cameraState.looping;
+	frame.target       = target;
+	frame.sceneGraph   = sceneGraph;
+	frame.simulating   = simulating;
 	frame.deltaSeconds = deltaSeconds;
 	if (!simulating) {
 		readCameraTriggers(target);
-		frame.speedShare = surfaceSpeedShare(target);
+		frame.speedShare      = surfaceSpeedShare(target);
 		cameraState.situation = detectSituation(target, sceneGraph);
-		cameraState.looping = cameraState.situation === "smallLoop" || cameraState.situation === "largeLoop";
+		cameraState.looping   = cameraState.situation === "smallLoop" || cameraState.situation === "largeLoop";
 	}
 	frame.leftLoop = wasLooping && !cameraState.looping;
 
-	// A custom set leaves unmapped situations on the running mode.
+	// Keep the running mode when the set skips this situation.
 	if (cameraState.situation in frame.set.situations) setMode = frame.set.situations[cameraState.situation];
 	const mode = freeCamOverride() ? "freeCam" : simulating ? "orbitCam" : triggers.forced ?? setMode;
-	if (mode !== cameraState.activeMode) activateMode(mode);
-	cameraState.modeData = CAMERA_MODES[mode].prepare(frame);
+
+	// Check whether the mode, its addons or its setup changed.
+	const { addons, setup } = modeParts(mode);
+	const changed = mode !== cameraState.activeMode || addons !== frame.addons || setup !== frame.setup;
+	frame.addons  = addons;
+	frame.setup   = setup;
+
+	// Restart the mode on any change, or give an easing mode its own view back.
+	if (changed)       activateMode(mode);
+	else if (easing()) copyView(cameraState, blend.own);
+	cameraState.modeData = frame.mode.prepare();
 }
 
-/**
- * After physics: run the mode's aim, then place the camera for Render.
- * @param {object} target — the player state, or the Simulator's follow target while simulating.
- */
 function UpdateCamera(sceneGraph, deltaSeconds, target, simulating) {
-	frame.target = target;
+	frame.target       = target;
+	frame.sceneGraph   = sceneGraph;
+	frame.simulating   = simulating;
 	frame.deltaSeconds = deltaSeconds;
-	frame.follow = Math.min(1, 15 * CAMERA_TUNING.Body.LagStrength * deltaSeconds);
+	frame.follow       = Math.min(1, 15 * CAMERA_TUNING.Body.LagStrength * deltaSeconds);
 	if (!simulating) frame.speedShare = surfaceSpeedShare(target);
-	
+
 	frame.aimShare = Lerp(frame.aimShare, frame.cameraState.looping ? 0.5 : frame.aimHeight, frame.follow);
 
-	const mode = CAMERA_MODES[frame.cameraState.activeMode];
-	const rig = mode.update(frame);
-	if (mode.rig) placeOnRig(rig, sceneGraph, simulating);
+	// Run the mode and place the camera on a rig mode's arm
+	frame.mode.constructor.rig ? placeOnRig(frame.mode.update()) : frame.mode.update();
+
+	// Show the eased view during a switch.
+	blend.elapsed += deltaSeconds;
+	if (easing()) showBlend();
+
+	// Find what hides the target with blockerFade
+	frame.addons.some((addon) => addon.id === "blockerFade") && !simulating ? DetectBlockers(frame) : frame.cameraState.blockers.clear();
 }
 
 // Pass camera input to the active mode.
-const HandleCameraInput =(event) => CAMERA_MODES[frame.cameraState.activeMode].handleInput(event);
+const HandleCameraInput = (event) => frame.mode.handleInput(event);
 
-export { InitializeCameraState, PrepareCamera, UpdateCamera, HandleCameraInput, GetCameraPosition };
+// Fit the orbit camera to the Simulator's loaded object.
+function FrameCamera(framing) {
+	if (frame.cameraState.activeMode === "orbitCam") frame.mode.setFraming(framing);
+	else frame.framing = framing;
+}
+
+/* === ENGINE API === */
+
+// Force or release a mode from the game.
+function switchCamera(mode, options = {}) {
+	const payload = ValidateRuntime.Camera({ ...options, mode }, frame.sceneGraph.cameraConfig);
+	if (payload === null) return;
+
+	const { addons, setup } = payload;
+	forceMode(mode, addons, setup);
+	Log("ENGINE", `Camera switch from the game: ${mode}${addonNames(addons)}${setup === null ? "" : " with its own setup"}`, "log", "Level");
+}
+
+// The game's camera controls. Points are plain CNU vectors.
+const CameraAPI = {
+	Switch      : switchCamera,
+	SetPosition : (point) => SetManualView("position", point, frame.cameraState.activeMode),
+	SetTarget   : (point) => SetManualView("target", point, frame.cameraState.activeMode),    // Where manual mode looks
+	GetPosition : () => CloneVector3(frame.cameraState.position),
+	GetDirection: () => CloneVector3(frame.cameraState.forward),
+};
+
+export { InitializeCameraState, PrepareCamera, UpdateCamera, HandleCameraInput, FrameCamera, CameraAPI };

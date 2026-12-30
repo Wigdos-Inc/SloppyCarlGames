@@ -23,7 +23,7 @@ import {
 	ClampVelocity,
 	WORLD_NORMALS,
 } from "../math/Vector3.js";
-import { ComputeDeceleration, ComputeStepVelocity } from "../math/Forces.js";
+import { ComputeDeceleration, ComputeFrameVelocity } from "../math/Forces.js";
 import { Unit } from "../math/Utilities.js";
 import { SetPlayerAction, ConsumeJumpPress } from "./Master.js";
 
@@ -52,7 +52,7 @@ function solveJumpSpeed(jumpHeight, medium, floatiness) {
 		let vy = v0;
 		let y  = 0;
 		for (let step = 0; step < 10000; step++) {
-			vy = ComputeStepVelocity.scalar(vy, simForces, simDt, { flag: true, floatiness });
+			vy = ComputeFrameVelocity.scalar(vy, simForces, simDt, { flag: true, floatiness });
 			if (vy <= 0) break;
 			y += vy * simDt;
 		}
@@ -401,7 +401,7 @@ function UpdateMovement(playerState, input, modeData, deltaSeconds) {
 		jump.apexY.value  = playerState.transform.position.y;
 		jump.distance.set(playerState.transform.position);
 		jump.airTime = deltaSeconds;
-		sendJumpEvent(playerState, "PLAYER_JUMP_START", { startY: jump.startY.value });
+		sendJumpEvent(playerState, "jumpStart", { startY: jump.startY.value });
 		SetPlayerAction("Jumping");
 	}
 
@@ -421,28 +421,29 @@ function UpdateMovement(playerState, input, modeData, deltaSeconds) {
 
 /* === JUMP EVENTS === */
 
-// Tell the game a jump started or ended.
-function sendJumpEvent(playerState, name, detail) {
-	if (!playerState.customEvents.jump || !CONFIG.CustomEvents.Entities.Jump) return;
-	SendEvent(name, {
-		id      : playerState.id,
-		type    : playerState.type,
-		position: CloneVector3(playerState.transform.position),
-		velocity: CloneVector3(playerState.velocity),
+// Tell the game when a jump starts or ends
+function sendJumpEvent(playerState, label, detail) {
+	if (!playerState.customEvents.State.includes("movement")) return;
+	SendEvent("PLAYER_STATE", {
+		type      : "movement",
+		label,
+		objectType: playerState.type,
+		id        : playerState.id,
+		position  : CloneVector3(playerState.transform.position),
+		velocity  : CloneVector3(playerState.velocity),
 		...detail,
 	});
 }
 
 // End the running jump and report its takeoff-to-landing gap to the game.
 function EndJump(playerState) {
+	// Skip if not jumping
 	const jump = playerState.movement.jump;
-
-	// Skip when no jump is running.
 	if (jump.airTime === 0) return;
 
 	const position = playerState.transform.position;
 	jump.distance.set(AbsoluteVector3(SubtractVector3(jump.distance, position)));
-	sendJumpEvent(playerState, "PLAYER_JUMP_END", {
+	sendJumpEvent(playerState, "jumpEnd", {
 		startY  : jump.startY.value,
 		apexY   : jump.apexY.value,
 		endY    : position.y,

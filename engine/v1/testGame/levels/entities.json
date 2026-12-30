@@ -399,8 +399,8 @@
 			"animations": {},
 			"collisionOverride": { "physics": "aabb", "hurtbox": null, "hitbox": null },
 			"customEvents": {
-				"spawn": true,
-				"collision": true
+				"Lifetime": ["spawn"],
+				"Physics": ["collision"]
 			},
 			"model": {
 				"spawnSurfaceId": null,

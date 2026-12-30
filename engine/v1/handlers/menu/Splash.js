@@ -14,24 +14,15 @@ import {
 	SetElementStyle,
 } from "../Render.js";
 import { CreateUI } from "../UI.js";
-import { PlayAudio } from "../Sound.js";
-import { Log, PushToSession, ReadFromSession, SESSION_KEYS, Wait } from "../../core/meta.js";
+import { Sfx, Voice } from "../Sound.js";
+import { Log, STORAGE, Wait } from "../../core/meta.js";
 import { CONFIG } from "../../core/config.js";
 import { ValidateSplashPayload } from "../../core/validate.js";
 import { NormalizeImage } from "../../core/normalize.js";
 
 class splashSequenceStep {
 	constructor(rawStep) {
-		this.name           = rawStep.name;
-		this.image          = rawStep.image;
-		this.sfx            = rawStep.sfx;
-		this.voice          = rawStep.voice;
-		this.voiceAtStart   = rawStep.voiceAtStart;
-		this.fadeInSeconds  = rawStep.fadeInSeconds;
-		this.holdMs         = rawStep.holdMs;
-		this.fadeOutSeconds = rawStep.fadeOutSeconds;
-		this.elements       = rawStep.elements;
-		this.text           = rawStep.text;
+		Object.assign(this, rawStep);
 
 		this.estimatedLength = (this.fadeInSeconds * 1000) + this.holdMs + (this.fadeOutSeconds * 1000);
 		this._preloadPromise = NormalizeImage(this.image, "splash", "html");
@@ -48,8 +39,8 @@ class splashSequenceStep {
 
 		context.supplementalElementIds.forEach((id) => SetElementStyle(id, { opacity: "0" }));
 
-		if (this.sfx !== null) PlayAudio(this.sfx.src, this.sfx.options, "Sfx");
-		if (this.voiceAtStart) PlayAudio(this.voice.src, this.voice.options, "Voice");
+		if (this.sfx !== null) Sfx.Play(this.sfx.src, this.sfx.options);
+		if (this.voiceAtStart) Voice.Play(this.voice.src, this.voice.options);
 
 		const fadeInPromises = [FadeElement(context.imageId, 1, this.fadeInSeconds)];
 		context.supplementalElementIds.forEach((id) => fadeInPromises.push(FadeElement(id, 1, this.fadeInSeconds)));
@@ -57,7 +48,7 @@ class splashSequenceStep {
 
 		await Wait(this.holdMs);
 
-		if (!this.voiceAtStart && this.voice !== null) await PlayAudio(this.voice.src, this.voice.options, "Voice");
+		if (!this.voiceAtStart && this.voice !== null) await Voice.Play(this.voice.src, this.voice.options);
 
 		const fadeOutPromises = [FadeElement(context.imageId, 0, this.fadeOutSeconds)];
 		context.supplementalElementIds.forEach((id) => fadeOutPromises.push(FadeElement(id, 0, this.fadeOutSeconds)));
@@ -67,12 +58,9 @@ class splashSequenceStep {
 }
 
 const splashData = {
-	order: [],
-	steps: {},
-	baseLength: 0,
-	waitAction(length) {
-		return Wait(length);
-	},
+	order     : [],
+	steps     : {},
+	baseLength: 0
 };
 
 splashData.steps["Sloppy Carl Games"] = new splashSequenceStep({
@@ -213,7 +201,7 @@ async function runSplashSequence(requestedSplashPayload) {
 		supplementalElementIds: [],
 	};
 
-	if (CONFIG.Debug.Skip.Splash === true || ReadFromSession(SESSION_KEYS.SplashPlayed, false) === true) {
+	if (CONFIG.Debug.Skip.Splash === true || STORAGE.Session.get(STORAGE.Keys.SplashPlayed) === true) {
 		Log("ENGINE", "Splash screen sequence skipped.", "log", "Startup");
 		return context;
 	}
@@ -234,23 +222,23 @@ async function runSplashSequence(requestedSplashPayload) {
 	const stepTotal = splashData.order.reduce((sum, k) => sum + splashData.steps[k].estimatedLength, 0);
 	Log("ENGINE", `Estimated splash sequence length: ${stepTotal + splashData.baseLength + 1000}ms`, "log", "Startup");
 
-	await splashData.waitAction(1000);
+	await Wait(1000);
 
 	for (let i = 0; i < splashData.order.length; i++) {
 		await splashData.steps[splashData.order[i]].play(context, i);
-		if (i < splashData.order.length - 1) await splashData.waitAction(1000);
+		if (i < splashData.order.length - 1) await Wait(1000);
 	}
 
-	await splashData.waitAction(1000);
+	await Wait(1000);
 
-	PushToSession(SESSION_KEYS.SplashPlayed, true);
+	STORAGE.Session.set(STORAGE.Keys.SplashPlayed, true);
 	return context;
 }
 
 const AcceptSplashPayload = () => { splashRequested = true; bufferedSplashPayload = null };
 const declineSplashPayload = () => splashRequested = false;
 
-function ProvideSplashScreenPayload(payload) {
+function SubmitSplashScreens(payload) {
 	if (!splashRequested) {
 		Log("ENGINE", "No splash screens were requested. Ignoring payload.", "warn", "Startup");
 		return false;
@@ -284,4 +272,4 @@ async function ApplySplashScreenSequence(options) {
 /* === EXPORTS === */
 // Public splash sequence for Bootup.
 
-export { ApplySplashScreenSequence, ProvideSplashScreenPayload, AcceptSplashPayload };
+export { ApplySplashScreenSequence, SubmitSplashScreens, AcceptSplashPayload };

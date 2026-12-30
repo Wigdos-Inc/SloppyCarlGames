@@ -25,16 +25,19 @@
                 "smallLoop": "orbitCam",
                 "largeLoop": "orbitCam"
             },
-            "modeAddons": {},
-            "distance": { "min": 1, "default": 7, "max": 14 },
-            "pitchLimit": { "top": 60, "bottom": 60 },
-            "freeCam": {
-                "speed": { "min": 3, "default": 14, "max": 80 },
-                "acceleration": 44,
-                "speedStep": 2.5
+            "orbitCam": {
+                "distance": { "min": 1, "default": 7, "max": 14 },
+                "pitchLimit": { "top": 60, "bottom": 60 },
+                "heightOffset": 1.5,
+                "aimHeight": 0.5
             },
-            "heightOffset": 1.5,
-            "aimHeight": 0.5,
+            "freeCam": {
+                "modeOptions": {
+                    "speed": { "min": 3, "default": 14, "max": 80 },
+                    "acceleration": 44,
+                    "speedStep": 2.5
+                }
+            },
             "levelOpening": {
                 "startPosition": { "x": 250, "y": 8, "z": 258 }
             }
@@ -42,7 +45,7 @@
         "terrain": {
             "objects": [
                 {
-                    "id": "sim-disc",
+                    "id": "sim-platform",
                     "shape": "cylinder",
                     "dimensions": { "x": 8, "y": 0.5, "z": 8 },
                     "position": { "x": 250, "y": 0, "z": 250 },

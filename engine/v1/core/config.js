@@ -1,22 +1,21 @@
 import { Unit } from "../math/Utilities.js";
-import { DeepFreeze, ReadFromSession, Log } from "./meta.js";
+import { DeepFreeze, JailbreakField, Log } from "./meta.js";
 
 /* === CONFIG === */
 // Base values and rule switches for the engine and game-facing API.
 
-const settings = ReadFromSession("settings") ?? null;
-
 const API_CONFIG = {
   Debug: {
-    All : settings?.debugMode ?? true,       // Global Debug Switch
+    All : true,                              // Global Debug Switch
     Skip: {
       Splash  : false,                       // Skip Splash Screens
-      Intro   : settings?.skipIntro ?? true, // SKip Intro Cutscene
+      Intro   : true,                        // SKip Intro Cutscene
       Cutscene: false,                       // Skip All Cutscenes
     },
     Levels: {
-      Triggers: false,                       // Render Trigger Meshes
-      FreeCam : false,                       // Free Camera Mode
+      Triggers    : true,                    // Render Trigger Meshes
+      FreeCam     : false,                   // Free Camera Mode
+      CameraGuides: false,                   // Render trackCam's track and teleporting nodes
       BoundingBox: {                         // Render Bounding Boxes
         Terrain     : false,
         Scatter     : false,
@@ -53,8 +52,8 @@ const API_CONFIG = {
         Particle   : false,
       },
       Performance: {                         // Performance Testers
-        NoMSAA          : false,             // Turn off level antialiasing; applies on next level load
-        FlatShading     : false,             // One color, no texture, fog or lighting; applies on next level load
+        NoMSAA     : false,                  // Turn off anti-aliasing
+        FlatShading: false,
       },
     },
     Logging: {                               // Logging Flags
@@ -90,12 +89,12 @@ const API_CONFIG = {
     },
   },
   Volume: {
-    Master  : settings?.master   ?? 0.5,
-    Music   : settings?.music    ?? 1,
-    Voice   : settings?.voice    ?? 1,
-    MenuSfx : settings?.menuSfx  ?? 1,
-    GameSfx : settings?.gameSfx  ?? 1,
-    Cutscene: settings?.cutscene ?? 1
+    Master  : 0.5,
+    Music   : 1,
+    Voice   : 1,
+    MenuSfx : 1,
+    GameSfx : 1,
+    Cutscene: 1
   },
   Performance: {
     Scatter         : { Density: "High", Quality: "High" }, // Density = Amount. Quality = Normal vs Crossed-planes
@@ -121,52 +120,33 @@ const API_CONFIG = {
       Force        : { Min: 1, Max: 8 },          // CNU/s²
       GradientDepth: 2,                           // CNU
     },
-    Collision : { 
-      Enabled: true, 
-      Hurtbox: false, 
-      Hitbox : false 
+    Collision : {
+      Enabled         : true,
+      Hurtbox         : false,
+      Hitbox          : false,
+      SqueezeThreshold: 20,                       // Degrees two pushers may stray from opposite and still squeeze
     },
     Correction: {
       Enabled             : true,
       FlatSnapDegrees     : 5,
-      ReferenceReleaseRate: 230,                  // Degrees/s
-      MaxAngleDelta       : {                     // Degrees
+      ReferenceReleaseRate: 230,                           // Degrees/s
+      MaxAngleDelta       : {                              // Degrees
         Air  : { Ground: 35, Sliding: 75, Recover: 20 },
         Water: { Ground: 45, Sliding: 85, Recover: 45 },
       },
-      MinGripSpeed: { Air: 0.8, Water: 0.8 },     // Share of maxSpeed needed to grip upside down; eases to 0 at Ground
+      MinGripSpeed: { Air: 0.8, Water: 0.8 },              // Share of maxSpeed needed to grip upside down; eases to 0 at Ground
     },
   },
   CustomEvents: {
-    Entities: {
-      Spawn          : false,
-      Despawn        : false,
-      ActionChange   : false,
-      Collision      : false,
-      GroundedChange : false,
-      DamageReceived : false,
-      DamageInflicted: false,
-      Loop           : false,
-      Jump           : false,
-    },
-    Particles: {
-      Ended: false,                              // A particle request's last group ends.
-    },
-    Obstacles: {  // Not connected yet.
-      Spawn          : false,
-      Destroyed      : false,
-      DamageReceived : false,
-      DamageInflicted: false
-    },
-    Terrain: { // Note connected yet.
-      Spawn: false,
-      Moved: false,                              // A moving platform reaches it's start or end position.
-    }
+    Entities : { Lifetime: false, Physics: false, State : false, Combat: false },  // Includes the player and particles
+    Obstacles: { Lifetime: false, Physics: false, Combat: false },                 // Not connected yet.
+    Terrain  : { Lifetime: false, Physics: false, State : false },                 // Not connected yet.
+    Triggers : { Lifetime: false, State  : false },                                // Not connected yet.
   },
   Camera: {
-    Fov: 60,                                     // Degrees
+    Fov        : 60,                                // Degrees
     Sensitivity: { Mouse: 40, Keyboard: 50 },
-    ZoomStep: 0.5,                               // CNU of arm length change per wheel notch
+    ZoomStep   : 0.5,                               // CNU of arm length change per wheel notch
   },
   Rendering: {
     Texture: {
@@ -177,11 +157,16 @@ const API_CONFIG = {
     },
     Fog    : { Air: 100, Water: 60 },            // Fog reach %, 20-100; >100 saturates past the cull radius and pops in
     Filters: {
-      ToonLines: true,                          // Ink lines on edges and creases
+      ToonLines: true,                           // Ink lines on edges and creases
       Comic    : false,                          // Light bands, fewer colors and halftone dots
     }
   }
 };
+
+// Store the default config values (excluding refresh rate)
+const CONFIG_DEFAULTS = structuredClone(API_CONFIG);
+delete CONFIG_DEFAULTS.Performance.RefreshRate;
+DeepFreeze(CONFIG_DEFAULTS);
 
 // Max authorable skybox gradient stops.
 const SKY_STOP_LIMIT = 10;
@@ -191,9 +176,9 @@ const PERFORMANCE_SCALING = DeepFreeze({
   SimDistance: {
     Tiers    : { Low: new Unit(50, "cnu"), Medium: new Unit(100, "cnu"), High: new Unit(150, "cnu"), Ultra: new Unit(250, "cnu") },
     Fractions: {
-      Scatter         : { Cull: 0.70, Fade: 0.40 },                   // Cull relative to SimDistance; Fade relative to Cull
+      Scatter         : { Cull: 0.70, Fade: 0.40 },                   // Cull relative to SimDistance. Fade relative to Cull
       TextureAnimation: { StopBake: 0.60 },
-      WorldInstances  : { Cull: 1.5, Fog: 0.90 }                      // Cull relative to SimDistance; Fog relative to Cull
+      WorldInstances  : { Cull: 1.5, Fog: 0.90 }                      // Cull relative to SimDistance. Fog relative to Cull
     }
   },
   Density: {
@@ -248,6 +233,8 @@ const CAMERA_TUNING = DeepFreeze({
     ReturnDelayMs : 250,                           // Wait after a wall clears before moving back out
     ZoomStrength  : 1,                             // How sharply it pulls in to a wall
     ReturnStrength: 1,                             // How quickly it moves back out
+    FadeAlpha     : 0.35,                          // Opacity of a faded wall (0 = invisible, 1 = solid)
+    FadeMs        : 250,                           // How long a wall takes to fade in or out
   },
   Loops: {
     MinCurveThreshold: new Unit(120, "degrees"),   // Least surface curve that counts as loop-like
@@ -263,6 +250,7 @@ const CAMERA_TUNING = DeepFreeze({
     CoastGravity : 0.5,                            // Share of gravity while coasting a lock
   },
   Modes: {
+    SwitchMs: 400,                                 // How long the view eases between modes
     Triggers: {
       FastSpeedFraction: 0.5,                      // Fraction of the character's top speed that counts as fast
       LargeLoopScale   : 10,                       // Loop radius, in character heights, from which a loop is large
@@ -273,6 +261,8 @@ const CAMERA_TUNING = DeepFreeze({
       MaxNarrowedYaw: new Unit(45, "degrees"),     // Look yaw range off the trail at top speed
       LookResistance: 1,                           // Resistance curve toward the look limits; 1 = even
     },
+    Fixed : { EdgeMargin: 0.25 },                  // Gap kept from the screen's top and bottom (1 = half the screen)
+    Static: { NodeSpeed: new Unit(60, "cnu") },    // Travel speed between nodes, in CNU/s
   },
 });
 
@@ -282,7 +272,7 @@ const FILTER_TUNING = DeepFreeze({
   Lines: {
     Color    : { r: 0.06, g: 0.05, b: 0.08 },             // Ink color
     Width    : 1,                                         // Line thickness in pixels
-    Threshold: 0.007,                                    // How sharp a bend in the surface must be to ink it
+    Threshold: 0.007,                                     // How sharp a bend in the surface must be to ink it
   },
   Comic: {
     LightDirection: { x: 0.35, y: 0.85, z: 0.4 },         // World direction toward the light
@@ -341,7 +331,8 @@ const DEBUG_COLORS = DeepFreeze({
     Projectile : { r: 1.00, g: 1.00, b: 0.20, a: 1.00 },
     Particle   : { r: 0.70, g: 0.40, b: 1.00, a: 1.00 },
   },
-  FlatShading: { r: 0.55, g: 0.55, b: 0.60, a: 1.00 },
+  FlatShading : { r: 0.55, g: 0.55, b: 0.60, a: 1.00 },
+  CameraGuides: { r: 1.00, g: 0.55, b: 0.10, a: 1.00 },
 });
 
 
@@ -363,9 +354,9 @@ function fitFrameRate(requested) {
 }
 
 // Reads back the request fitted to the last measured refresh rate; a write reports what it runs at.
-Object.defineProperty(API_CONFIG.Performance, "FrameRate", {
-  get: () => fitFrameRate(requestedFrameRate),
-  set(value) {
+JailbreakField(API_CONFIG.Performance, "FrameRate",
+  ()      => fitFrameRate(requestedFrameRate),
+  (value) => {
     requestedFrameRate = value;
     const fitted = fitFrameRate(value);
     if (refreshRate === null || refreshRate === Infinity) Log("ENGINE", unfittedReason, "log", "Render");
@@ -377,14 +368,13 @@ Object.defineProperty(API_CONFIG.Performance, "FrameRate", {
     }
     else Log("ENGINE", `FrameRate set to ${fitted}.`, "log", "Render");
     reportedFrameRate = fitted;
-  },
-  enumerable: true,
-});
+  }
+);
 
 // Written by each level-start measurement: Infinity when the frame limiter is off, null without a steady reading.
-Object.defineProperty(API_CONFIG.Performance, "RefreshRate", {
-  get: () => refreshRate,
-  set(value) {
+JailbreakField(API_CONFIG.Performance, "RefreshRate",
+  ()      => refreshRate,
+  (value) => {
     refreshRate = value;
     if (value === null) unfittedReason = "The refresh rate couldn't be measured; FrameRate runs as set.";
     if (value === Infinity) {
@@ -399,15 +389,27 @@ Object.defineProperty(API_CONFIG.Performance, "RefreshRate", {
       : `to fit the measured ${value}Hz refresh rate`;
     if (fitted !== reportedFrameRate) Log("ENGINE", `FrameRate is now ${fitted} ${fitText}.`, "log", "Render");
     reportedFrameRate = fitted;
-  },
-  enumerable: true,
-});
+  }
+);
+
+// Restore a group's fields, except the given paths.
+function restoreGroup(group, defaults, exceptions, path = "") {
+  for (const key in defaults) {
+    const field = path + key;
+    if (exceptions.includes(field)) continue;
+
+    if (typeof defaults[key] === "object") restoreGroup(group[key], defaults[key], exceptions, `${field}.`);
+    else group[key] = defaults[key];
+  }
+}
+API_CONFIG.RestoreConfig = (...exceptions) => restoreGroup(API_CONFIG, CONFIG_DEFAULTS, exceptions);
 
 /* === EXPORTS === */
 // Public configuration surface for engine modules.
 
 export { 
   API_CONFIG as CONFIG, 
+  CONFIG_DEFAULTS,
   PERFORMANCE_SCALING, 
   GROUNDING, 
   MOVEMENT_TUNING, 

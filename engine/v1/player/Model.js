@@ -24,8 +24,6 @@ const playerSurfaceMap = {
 
 // Build the entity definition the player is assembled from.
 function synthesizeDefinition(character, playerData) {
-	const { position, rotation, scale, pivot } = playerData.rootTransform;
-
 	return {
 		id               : "player",
 		type             : "player",
@@ -35,20 +33,18 @@ function synthesizeDefinition(character, playerData) {
 		collisionOverride: character.collisionOverride,
 		customEvents     : playerData.customEvents,
 		animations       : playerData.animations,
-		velocity         : new UnitVector3(0, 0, 0, "cnu"), // Per second
-
-		// Zero the movement track's speed to leave moving the player to input.
+		velocity         : new UnitVector3(0, 0, 0, "cnu"),          // Per second
 		movement: {
-			speed  : new Unit(0, "cnu"),    // Per second
-			start  : position.clone(),
-			end    : position.clone(),
+			speed  : new Unit(0, "cnu"),                             // Per second. Zero'd for input controls
+			start  : playerData.rootTransform.position.clone(),
+			end    : playerData.rootTransform.position.clone(),
 			physics: { ...character.physics },
 		},
 
 		model: {
 			spawnSurfaceId: playerData.spawnSurfaceId ?? playerSurfaceId,
-			rootTransform : { position, rotation: rotation.clone(), scale, pivot },
-			parts: character.model.parts,
+			rootTransform : playerData.rootTransform,
+			parts         : character.model.parts,
 		},
 	};
 }
@@ -57,12 +53,15 @@ function synthesizeDefinition(character, playerData) {
 
 // Assemble the player entity from a character template.
 function BuildPlayerModel(character, playerData, surfaceMap) {
-	// Build the player as an entity, without a level texture scale or face texture store.
-	const entity = BuildEntity(synthesizeDefinition(character, playerData), { ...surfaceMap, ...playerSurfaceMap }, null, null).entity;
+	const entity = BuildEntity(synthesizeDefinition(character, playerData), { ...surfaceMap, ...playerSurfaceMap }, null, null);
 
 	Log(
 		"ENGINE",
-		`Player model built: ${entity.model.parts.length} parts, collider=${entity.physics.collision.physics.shape}.`,
+		`
+			Player model built: 
+			- Parts   : ${entity.model.parts.length}
+			- Collider: ${entity.physics.collision.physics.shape}.
+		`,
 		"log",
 		"Level"
 	);

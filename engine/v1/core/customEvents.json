@@ -1,0 +1,22 @@
+{
+	"Entities": {
+		"Lifetime": ["spawn", "despawn"],
+		"Physics" : ["collision", "correction", "medium"],
+		"State"   : ["loop", "movement", "ability", "teleport", "display"],
+		"Combat"  : ["damage", "attack"]
+	},
+	"Obstacles": {
+		"Lifetime": ["spawn", "despawn"],
+		"Physics" : ["collision"],
+		"Combat"  : ["damage", "attack"]
+	},
+	"Terrain": {
+		"Lifetime": ["spawn", "despawn"],
+		"Physics" : ["collision"],
+		"State"   : ["movement"]
+	},
+	"Triggers": {
+		"Lifetime": ["spawn", "despawn"],
+		"State"   : ["trigger"]
+	}
+}

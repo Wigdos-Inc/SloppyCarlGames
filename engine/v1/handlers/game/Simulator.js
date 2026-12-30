@@ -1,31 +1,30 @@
-// Runs the Simulator, a disc scene for previewing and exporting one object.
+// Runs the Simulator, a scene for previewing models
 
-// Used by core/ini.js for the game-facing Simulator calls.
-// Used by handlers/Controls.js for simulator input.
-// Uses handlers/game/Level.js to build the scene and spawn the loaded object into it.
-// Uses core/validate.js to check the game's simulator payloads.
-// Uses player/Model.js to build players.
-// Uses builder/NewObject.js, NewEntity.js and subProcesses/Chunks.js to place the loaded object on the disc.
-// Uses builder/NewParticles.js for the loaded object's generators.
-// Uses builder/templates/ for the disc level and the engine templates it caches.
-// Uses camera/Master.js and Modes.js to run and frame the orbit camera.
-// Uses handlers/game/Animation.js to animate the loaded entity.
-// Uses handlers/UI.js to show the HUD.
-// Uses handlers/Render.js decal math to bake decals into the downloaded model.
+// Used by core/ini.js for the game-facing Simulator calls
+// Used by handlers/Controls.js for simulator input
+// Uses handlers/game/Level.js to build the scene and spawn the loaded object into it
+// Uses core/validate.js to check the game's simulator payloads
+// Uses player/Model.js to build players
+// Uses builder/NewObject.js, NewEntity.js and subProcesses/Chunks.js to place the loaded object on the platform
+// Uses builder/NewParticles.js for the loaded object's generators
+// Uses builder/templates/ for the platform and the engine's templates
+// Uses camera/Master.js to run the orbit camera
+// Uses handlers/game/Animation.js to animate the loaded entity
+// Uses handlers/UI.js to show the HUD
+// Uses handlers/Render.js to bake decals into the downloaded model
 
-import { CreateLevel, ClearLevel, GetActiveLevel, StopLevelLoop, SpawnIntoScene, AddEntityToScene, DespawnFromScene, SpawnParticleRequests } from "./Level.js";
+import { Build, Clear as ClearLevel, GetScene, StopLevelLoop, SpawnIntoScene, AddEntityToScene, DespawnFromScene, SpawnParticleRequests } from "./Level.js";
 import { BuildPlayerModel } from "../../player/Model.js";
 import CharacterData from "../../player/characters.json" with { type: "json" };
 import { ParticleGeneratorRequests, PARTICLE_OVERRIDE_KEYS } from "../../builder/NewParticles.js";
-import { PrepareCamera, UpdateCamera } from "../../camera/Master.js";
-import { SetOrbitCamFraming } from "../../camera/Modes.js";
+import { PrepareCamera, UpdateCamera, FrameCamera } from "../../camera/Master.js";
 import { ResolveEntityAnimation } from "./Animation.js";
-import { Cache, Log, SendEvent, ENTITY_TYPES, EngineInitialized } from "../../core/meta.js";
-import { CreateUI, ClearUI, ApplyMenuUI } from "../UI.js";
+import { Cache, Log, SendEvent, ENTITY_TYPES, EngineInitialized, AssignFields } from "../../core/meta.js";
+import { CreateUI, Clear as ClearUI, ApplyScreen } from "../UI.js";
 import { SetElementText, RemoveRoot, DECAL_SHAPE_CODES, DECAL_FACE_ROTATIONS, ResolveDecalShapeCode, SelectDecalFacets, DecalSurfaceUv, BuildDecalPlacementMatrix, CapsuleBand, DecalRounding } from "../Render.js";
 import { ValidateSimulatorPayload, ValidateSimulatorBulkPayload } from "../../core/validate.js";
 import { AddChunk, RemoveChunkMember } from "../../builder/subProcesses/Chunks.js";
-import { UpdateObjectWorldAabb } from "../../builder/NewObject.js";
+import { UpdateAabb } from "../../builder/NewObject.js";
 import { UpdateEntityModel, ClearPartGeometry } from "../../builder/NewEntity.js";
 import { UnitVector3 } from "../../math/Utilities.js";
 import simulatorTemplates from "../../builder/templates/levels.json" with { type: "json" };
@@ -50,30 +49,22 @@ import {
 import { CreateModelMatrix } from "../../math/Matrix.js";
 import { PointsAabb, TriangleNormal } from "../../math/Geometry.js";
 
-const templateDisc   = simulatorTemplates.simulatorLevel.terrain.objects[0];
-const templateCamera = simulatorTemplates.simulatorLevel.camera;
+const templatePlatform = simulatorTemplates.simulatorLevel.terrain.objects[0];
+const templateCamera   = simulatorTemplates.simulatorLevel.camera.orbitCam;
 
 const simulatorRuntime = {
-	active       : false,
-	hadLevel     : false,
-	entity       : null,
-	followTarget : null,
-	builtObject  : null,
-	platformMesh : null,
-	objectType   : null,
-	loadedId     : null,
+	...AssignFields(false, "active", "hadLevel", "isHolding", "uiCleared"),
+	...AssignFields(null, "entity", "followTarget", "builtObject", "platformMesh", "objectType", "loadedId"),
 	animSetKeys  : [],
 	currentSetIdx: 0,
 	holdTimer    : 0,
-	isHolding    : false,
 	hudRootId    : "engine-simulator-hud",
 	lastAction   : undefined,
-	uiCleared    : false,
 };
 
 const simulatorCache = new Map();
 
-// Engine content any game can preview, cached on first Start.
+// Engine templates any game can preview
 const objectTemplates   = { terrain: terrainTemplates, obstacle: obstacleTemplates };
 const entityTemplates   = { character: characterTemplates, enemy: enemyTemplates, projectile: projectileTemplates };
 let engineEntriesCached = false;
@@ -188,12 +179,12 @@ function clearEnvironmentState() {
 
 async function Start() {
 	if (!EngineInitialized)      return Log("ENGINE", "Simulator.Start: engine not yet initialized.", "error", "Simulator");
-	if (simulatorRuntime.active) return Log("ENGINE", "Simulator.Start: already active.", "error", "Simulator");
+	if (simulatorRuntime.active) return Log("ENGINE", "Simulator.Start: already active.", "warn", "Simulator");
 
-	simulatorRuntime.hadLevel = GetActiveLevel() !== null;
+	simulatorRuntime.hadLevel = GetScene() !== null;
 	simulatorRuntime.hadLevel ? ClearLevel(false) : StopLevelLoop();
 
-	// Cache after the level clears to list only engine templates.
+	// Cache engine templates
 	if (!engineEntriesCached) await cacheEngineEntries();
 
 	if (!simulatorRuntime.uiCleared && Cache.UI.lastPayload && document.getElementById(Cache.UI.lastPayload.rootId)) {
@@ -210,23 +201,24 @@ async function Start() {
 		meta            : { levelId: "simulator", stageId: "simulator-level" },
 	};
 
-	await CreateLevel(baseEnvPayload, { renderOptions: { rootId: "engine-level-root" } }, true);
-	simulatorRuntime.platformMesh = [GetActiveLevel().terrain.entries[0]];
-	simulatorRuntime.followTarget = GetActiveLevel().terrain.entries[0];
+	await Build(baseEnvPayload, { renderOptions: { rootId: "engine-level-root" } }, true);
+	simulatorRuntime.platformMesh = [GetScene().terrain.entries[0]];
+	simulatorRuntime.followTarget = GetScene().terrain.entries[0];
 	buildSimulatorHud();
 	simulatorRuntime.active = true;
 	Log("ENGINE", "Simulator environment ready", "log", "Simulator");
 }
 
-// Rebuild the disc platform at the right size through the terrain spawn path.
+// Build the platform at the given size
 function spawnPlatform(sceneGraph, footprintXZ) {
-	const { texture, detail, primitiveOptions, dimensions } = templateDisc;
-	const disc = {
-		...templateDisc, ...CloneTransform(templateDisc),
+	const { texture, detail, primitiveOptions, dimensions } = templatePlatform;
+	const platform = {
+		...templatePlatform, 
+		...CloneTransform(templatePlatform),
 		dimensions: dimensions.clone().set({ x: footprintXZ, y: dimensions.y, z: footprintXZ }),
 		...structuredClone({ texture, detail, primitiveOptions }),
 	};
-	return SpawnIntoScene(disc, "terrain", sceneGraph);
+	return SpawnIntoScene(platform, "terrain", sceneGraph);
 }
 
 // Merge the loaded object's mesh boxes into one.
@@ -235,10 +227,10 @@ function mergeAabb(boxes) {
 	return { min: boxes[0].min.clone().set(min), max: boxes[0].max.clone().set(max) };
 }
 
-// Fit OrbitCam framing and the follow target to the loaded object's bounds.
+// Fit the camera to the loaded object's size
 function frameLoadedObject(aabb) {
 	const ext = SubtractVector3(aabb.max, aabb.min);
-	SetOrbitCamFraming({ 
+	FrameCamera({
 		distance    : Math.max(templateCamera.distance.default, 1.8 * Math.max(ext.x, ext.z, ext.y)), 
 		heightOffset: Math.max(templateCamera.heightOffset, ext.y * 0.5)
 	});
@@ -249,7 +241,7 @@ function frameLoadedObject(aabb) {
 	return ext;
 }
 
-// Despawn every live particle group. Only the loaded object can emit here.
+// Despawn every particle group
 const clearParticles = (sceneGraph) => DespawnFromScene(sceneGraph.entities.filter((entity) => entity.particle !== null), "entity", sceneGraph);
 
 async function Load(payload) {
@@ -270,62 +262,60 @@ async function Load(payload) {
 		objectType = validated.objectType;
 	}
 
-	const sceneGraph = GetActiveLevel();
+	const sceneGraph = GetScene();
 	if (simulatorRuntime.builtObject !== null) {
 		DespawnFromScene(simulatorRuntime.builtObject, simulatorRuntime.objectType, sceneGraph);
 	}
 	clearParticles(sceneGraph);
 	clearTargetState();
 
-	// Reset the shared part geometry each load.
+	// Clear old geometry in case the model was edited.
 	ClearPartGeometry();
 
 	let built, aabb;
 	if (objectType === "terrain") {
-		// Loaded terrain is the ground: drop the disc platform.
+		// Let loaded terrain replace the platform.
 		if (simulatorRuntime.platformMesh !== null) DespawnFromScene(simulatorRuntime.platformMesh, "terrain", sceneGraph);
 		simulatorRuntime.platformMesh = null;
 		built = SpawnIntoScene(definition, objectType, sceneGraph);
 		aabb  = mergeAabb(built.map((mesh) => mesh.display.aabb));
 	}
 	else {
-		// Make sure a platform exists for the surface map to ground entities on.
-		if (simulatorRuntime.platformMesh === null) simulatorRuntime.platformMesh = spawnPlatform(sceneGraph, templateDisc.dimensions.x);
+		// Spawn the platform if it hasn't been built yet
+		if (simulatorRuntime.platformMesh === null) simulatorRuntime.platformMesh = spawnPlatform(sceneGraph, templatePlatform.dimensions.x);
 		
 		const platformMesh = simulatorRuntime.platformMesh[0];
 		const platformTopY = platformMesh.transform.position.y + (platformMesh.dimensions.y * platformMesh.transform.scale.y * 0.5);
 
 		if (objectType === "player") {
-			// Built exactly as a level builds the player.
 			const rootTransform = {
 				position: new UnitVector3(0, platformTopY, 0, "cnu"),
 				rotation: new UnitVector3(0, 0, 0, "radians"),
 				scale   : ToVector3(1),
 				pivot   : new UnitVector3(0, 0, 0, "cnu"),
 			};
-			const playerData = { rootTransform, spawnSurfaceId: null, animations: {}, customEvents: {} };
+			const playerData = { rootTransform, spawnSurfaceId: null, animations: {}, customEvents: { Lifetime: [], Physics: [], State: [], Combat: [] } };
 			built            = AddEntityToScene(BuildPlayerModel(definition, playerData, sceneGraph.surfaces.spawn), sceneGraph);
 			objectType       = "entity";
 		}
 		else built = SpawnIntoScene(definition, objectType, sceneGraph);
 
 		if (objectType === "obstacle") {
-			// Center obstacles on the platform and set them on top, since they don't ground themselves.
 			const { min, max } = mergeAabb(built.parts.map((part) => part.display.aabb));
 			const delta = platformMesh.transform.position.clone().subtract(ScaleVector3(AddVector3(min, max), 0.5));
 			delta.y = platformTopY - min.y;
 
-			// Move each part, refit its boxes and collision shape, and rechunk it at its new spot.
+			// Move each part along with its bounds and chunk
 			built.parts.forEach((part) => {
 				part.transform.position.add(delta);
-				UpdateObjectWorldAabb(part, false);
+				UpdateAabb(part, false);
 				RemoveChunkMember(sceneGraph, part);
 				AddChunk(sceneGraph, part, "obstacle");
 			});
 			aabb = mergeAabb(built.parts.map((part) => part.display.aabb));
 		}
 		else {
-			// Center the entity on the disc, keeping the height the surface map gave it.
+			// Center the entity on the platform
 			built.transform.position.x = platformMesh.transform.position.x;
 			built.transform.position.z = platformMesh.transform.position.z;
 			UpdateEntityModel(built);
@@ -339,22 +329,22 @@ async function Load(payload) {
 
 	const ext = frameLoadedObject(aabb);
 
-	// Resize the platform to the object's footprint.
+	// Resize the platform to fit the object.
 	if (objectType !== "terrain") {
 		DespawnFromScene(simulatorRuntime.platformMesh, "terrain", sceneGraph);
-		const footprint = Math.max(templateDisc.dimensions.x, Math.max(ext.x, ext.z) * 1.6);
+		const footprint = Math.max(templatePlatform.dimensions.x, Math.max(ext.x, ext.z) * 1.6);
 		simulatorRuntime.platformMesh = spawnPlatform(sceneGraph, footprint);
 	}
 
 	initSimulatorTarget(ENTITY_TYPES.includes(objectType) ? built : null, objectType, definition);
 
-	// Collect the carriers: every terrain mesh, every obstacle part, or the one built object.
+	// Get the loaded object's particle generators
 	const carriers = objectType === "terrain" ? built : objectType === "obstacle" ? built.parts : [built];
 	const requests = carriers.flatMap(
 		(carrier) => ParticleGeneratorRequests(carrier, ENTITY_TYPES.includes(objectType) ? "entity" : objectType)
 	);
 
-	// Force-disable physics in the Simulator. Keep the other overrides and fill the unset ones with null.
+	// Disable particle physics
 	requests.forEach((request) => {
 		const overrides = {};
 		PARTICLE_OVERRIDE_KEYS.forEach((key) => overrides[key] = request.overrides === null ? null : request.overrides[key]);
@@ -394,8 +384,8 @@ async function cacheEngineEntries() {
 
 function Clear() {
 	if (!simulatorRuntime.active) return Log("ENGINE", "Simulator.Clear: simulator not active.", "error", "Simulator");
-	if (simulatorRuntime.builtObject !== null) DespawnFromScene(simulatorRuntime.builtObject, simulatorRuntime.objectType, GetActiveLevel());
-	clearParticles(GetActiveLevel());
+	if (simulatorRuntime.builtObject !== null) DespawnFromScene(simulatorRuntime.builtObject, simulatorRuntime.objectType, GetScene());
+	clearParticles(GetScene());
 	clearTargetState();
 	clearHudTarget();
 	Log("ENGINE", "simulator target cleared", "log", "Simulator");
@@ -403,12 +393,16 @@ function Clear() {
 
 async function Exit() {
 	if (!simulatorRuntime.active) return Log("ENGINE", "Simulator.Exit: simulator not active.", "error", "Simulator");
+
 	const hadLevel = simulatorRuntime.hadLevel;
+
 	clearEnvironmentState();
 	ClearLevel(false);
-	if (hadLevel) await CreateLevel(Cache.Level.lastPayload, { renderOptions: { rootId: "engine-level-root" } }, true);
-	if (Cache.UI.lastPayload) await ApplyMenuUI(Cache.UI.lastPayload);
-	SendEvent("SIMULATOR_EXITED", {});
+
+	if (hadLevel) await Build(Cache.Level.lastPayload, { renderOptions: { rootId: "engine-level-root" } }, true);
+	if (Cache.UI.lastPayload) await ApplyScreen.Menu(Cache.UI.lastPayload);
+
+	SendEvent("SIMULATOR_EXITED");
 	Log("ENGINE", "simulator exited", "log", "Simulator");
 }
 
@@ -425,12 +419,14 @@ const gltfClampToEdge = 33071;
 
 const decalSurfaceOffset  = 0.001;
 const decalLayerStep      = 0.0004;
-const decalUvTolerance    = 0.05;       // in decal widths
 const decalMaxSubdivision = 16;
+
+// Largest UV error allowed (in decal widths)
+const decalUvTolerance = 0.05;
 
 const alignTo4 = (value) => (value + 3) & ~3;
 
-// List the loaded object's meshes for export, leaving out the disc platform and non-default terrain and obstacles.
+// List the meshes to export. Invisibles and voids are skipped
 function exportMeshList() {
 	switch (simulatorRuntime.objectType) {
 		case "terrain" : return simulatorRuntime.builtObject.filter((mesh) => mesh.meta.mode === "default");
@@ -439,7 +435,7 @@ function exportMeshList() {
 	}
 }
 
-// Split a mesh into its textured spans. A mesh with face groups never registers its whole-mesh key.
+// Split a mesh by texture.
 function meshPrimitiveSpans(mesh) {
 	const { registryID, faceNoiseGroups } = mesh.detail.texture.base;
 	if (faceNoiseGroups !== null) return faceNoiseGroups;
@@ -451,7 +447,8 @@ function triangleNormal(pa, pb, pc) {
 	return normal.x === 0 && normal.y === 0 && normal.z === 0 ? WORLD_NORMALS.Up : normal;
 }
 
-// Project UVs along the face's main axis, which matches the shader's blend except near 45° faces.
+// Project UVs along the triangle's main axis
+// Note: Slanted triangles look different from the shader's blend
 function triplanarTriangleUvs(pa, pb, pc, normal, textureScale) {
 	const ax = Math.abs(normal.x), ay = Math.abs(normal.y), az = Math.abs(normal.z);
 	if (ax >= ay && ax >= az) return [pa.z, pa.y, pb.z, pb.y, pc.z, pc.y].map((v) => v * textureScale);
@@ -481,7 +478,7 @@ function pushVertex(data, point, normal, u, v) {
 	data.count++;
 }
 
-// Give each triangle of a span its own three vertices and a flat normal.
+// Build a mesh's vertices (flatly shaded).
 function buildMeshVertices(mesh, span) {
 	const { positions, indices, uvs } = mesh.geometry;
 	const triplanar = mesh.geometry.triplanar === true;
@@ -501,7 +498,7 @@ function buildMeshVertices(mesh, span) {
 	return data;
 }
 
-// Find the outward direction of the decal's shape at a point, to lift the decal without gaps at corners.
+// Get which way the surface under a decal faces
 function decalSurfaceNormal(shapeCode, point, halfExtents, rounding, faceAxis) {
 	switch (shapeCode) {
 		case DECAL_SHAPE_CODES.Flat    : return faceAxis;
@@ -518,7 +515,7 @@ function decalSurfaceNormal(shapeCode, point, halfExtents, rounding, faceAxis) {
 	}
 }
 
-// Clip a decal to its square, which the shader cuts at draw time but glTF can't.
+// Cut a decal to its square
 function clipToSquare(polygon) {
 	for (const [axis, sign] of [["u", 1], ["u", -1], ["v", 1], ["v", -1]]) {
 		const kept = [];
@@ -540,7 +537,7 @@ function clipToSquare(polygon) {
 	return polygon;
 }
 
-// Build a decal's vertices on the host's facets, lifted slightly off the surface.
+// Build a decal's vertices along the mesh's surface.
 function buildDecalVertices(mesh, decalEntry, lift) {
 	const halfExtents = mesh.dimensions.clone().scale(0.5);
 	const rounding    = DecalRounding(mesh.primitive, mesh.detail.primitiveOptions);
@@ -551,7 +548,8 @@ function buildDecalVertices(mesh, decalEntry, lift) {
 	const corner    = (index) => ({ point: ArrayToVector3(positions, index, true), u: uvs[index * 2], v: uvs[index * 2 + 1] });
 	const windingOf = (first) => Math.sign((uvs[first * 2 + 2] - uvs[first * 2]) * (uvs[first * 2 + 5] - uvs[first * 2 + 1]) - (uvs[first * 2 + 4] - uvs[first * 2]) * (uvs[first * 2 + 3] - uvs[first * 2 + 1]));
 
-	// Take the UV direction from the facet nearest the decal center, since a sphere's far side flips it.
+	// Check which way the decal faces at its center. 
+	// Note: A sphere's far side is mirrored.
 	let winding = 0, nearest = Infinity;
 	const centerDistanceSq = (index) => Vector3Sq(SubtractVector3(
 		ArrayToVector3(positions, index, true),
@@ -584,7 +582,7 @@ function buildDecalVertices(mesh, decalEntry, lift) {
 			return Math.hypot(exact.u - (a.u + (b.u - a.u) * i / n + (c.u - a.u) * j / n), exact.v - (a.v + (b.v - a.v) * i / n + (c.v - a.v) * j / n));
 		};
 
-		// Subdivide the facet until its straight-line UVs follow the decal's curved mapping.
+		// Split the triangle enough for the decal to follow curves.
 		const error = Math.max(deviation(1, 0, 2), deviation(0, 1, 2), deviation(1, 1, 2), deviation(1, 1, 3));
 		const n     = Math.min(decalMaxSubdivision, Math.max(1, Math.ceil(Math.sqrt(error / decalUvTolerance))));
 		const grid  = [];
@@ -648,7 +646,7 @@ function collectTextureIds(meshes) {
 	return ids;
 }
 
-// Pad each piece to a 4-byte boundary, except PNG data.
+// Add data to the file's binary part, padded to 4 bytes.
 function pushBinaryView(writer, bytes, target) {
 	const byteOffset = writer.binaryLength;
 	const view       = { buffer: 0, byteOffset, byteLength: bytes.byteLength };
@@ -674,7 +672,7 @@ function pushFloatAccessor(writer, values, type, count, min, max) {
 	return writer.accessors.length - 1;
 }
 
-// Face and decal bakes are single-tile atlases; everything else tiles.
+// Add a texture. Faces, decals and sprites don't repeat.
 function pushTexture(writer, textureID, image) {
 	writer.images.push({ bufferView: pushBinaryView(writer, image.bytes, null), mimeType: "image/png" });
 	writer.textures.push({
@@ -709,7 +707,7 @@ function pushVertexPrimitive(writer, data, materialIndex) {
 	};
 }
 
-// glTF requires JSON padded with spaces and binary padded with zeros.
+// Put the export together as a GLB file.
 function writeGlbBinary(writer) {
 	const { nodes, meshes, materials, textures, samplers, images, accessors, bufferViews, binaryLength } = writer;
 	const json = JSON.stringify({
@@ -734,7 +732,10 @@ function writeGlbBinary(writer) {
 	view.setUint32(8, total, true);
 	view.setUint32(12, jsonPadded, true);
 	view.setUint32(16, glbJsonChunk, true);
+
+	// Pad the JSON with spaces (glTF requires it)
 	bytes.fill(0x20, 20, binHeader);
+
 	bytes.set(jsonBytes, 20);
 	view.setUint32(binHeader, binaryLength, true);
 	view.setUint32(binHeader + 4, glbBinChunk, true);
@@ -750,7 +751,7 @@ function triggerFileDownload(buffer, fileName) {
 	link.download = fileName;
 	link.click();
 
-	// Revoke the URL a task later, after the download has fetched it.
+	// Free the URL once the download has started.
 	setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
@@ -761,7 +762,7 @@ async function Download() {
 	SetElementText("sim-hud-export", "Export: baking…");
 
 	const meshes   = exportMeshList();
-	const registry = GetActiveLevel().visualResources.textureRegistry;
+	const registry = GetScene().visualResources.textureRegistry;
 	const ids      = collectTextureIds(meshes);
 	const encoded  = await Promise.all(ids.map((id) => encodeTextureImage(registry[id].source)));
 
@@ -790,7 +791,7 @@ async function Download() {
 		return baseMaterials.get(id);
 	};
 
-	// Blend decals for soft edges, tinting mutable ones that bake without their color.
+	// Blend decals for soft edges. Mutable ones need their color added.
 	const decalMaterialFor = (id, decalEntry) => {
 		const tint = decalEntry.mutable === true ? decalEntry.texture.primary : null;
 		return pushMaterial(writer, textures.get(id).index, "BLEND", tint === null ? null : [tint.r, tint.g, tint.b, tint.a]);

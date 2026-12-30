@@ -140,11 +140,11 @@ function instanceParticleTemplates() {
 }
 
 function instanceSimulatorTemplates() {
-	const disc = simulatorLevelsImport.simulatorLevel.terrain.objects[0];
-	disc.dimensions = toUnitVector3(disc.dimensions, "cnu");
-	disc.position   = toUnitVector3(disc.position,   "cnu");
-	disc.rotation   = toUnitVector3(disc.rotation,   "degrees").toRadians(true);
-	disc.pivot      = toUnitVector3(disc.pivot,      "cnu");
+	const platform = simulatorLevelsImport.simulatorLevel.terrain.objects[0];
+	platform.dimensions = toUnitVector3(platform.dimensions, "cnu");
+	platform.position   = toUnitVector3(platform.position,   "cnu");
+	platform.rotation   = toUnitVector3(platform.rotation,   "degrees").toRadians(true);
+	platform.pivot      = toUnitVector3(platform.pivot,      "cnu");
 }
 
 // Load bitmaps for image decals and sprites.

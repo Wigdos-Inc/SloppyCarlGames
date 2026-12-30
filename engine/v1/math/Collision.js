@@ -2,7 +2,7 @@
 
 // Used by physics/Collision.js to detect contacts and test voids.
 // Used by physics/Master.js to wake a resting entity when a mover touches it.
-// Used by camera/Master.js to raycast for camera blockers.
+// Used by camera/Modes.js to raycast for camera blockers.
 // Used by handlers/Render.js to cull boxes outside the view.
 // Used by handlers/game/Collectible.js to detect pickups.
 // Used by builder/subProcesses/Chunks.js to join touching surfaces into chunks.

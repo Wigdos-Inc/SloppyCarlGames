@@ -7,10 +7,10 @@
 /* === IMPORTS === */
 // Rendering and audio handlers.
 
-import { Cache, Log, SendEvent, Cursor, ExitGame, PushToSession, SESSION_KEYS } from "../core/meta.js";
+import { Cache, Capitalize, Log, SendEvent, Cursor, ExitGame, STORAGE } from "../core/meta.js";
 import { BuildElements, ParseHTML } from "../builder/NewUI.js";
 import { RenderPayload, RemoveRoot, ApplyRootStylesheet } from "./Render.js";
-import { PlayMusic } from "./Sound.js";
+import { Music } from "./Sound.js";
 import { UpdateInputEventTypes } from "./Controls.js";
 import { ValidateMenuPayload } from "../core/validate.js";
 
@@ -23,7 +23,7 @@ function CreateUI(payload) {
 	RenderPayload({ rootId: payload.rootId, ...payload, elements: BuildElements(payload.elements, payload.screenId) });
 }
 
-// Converts authored HTML into a raw menu payload for ApplyMenuUI.
+// Converts authored HTML into a raw menu payload
 function ConvertHTML(html, options) {
 	Log("ENGINE", `Converting HTML (${html.length} chars) to a menu payload.`, "log", "UI");
 	return ParseHTML(html, options);
@@ -32,18 +32,18 @@ function ConvertHTML(html, options) {
 function createUiRuntimeMaps() {
 	return {
 		hoverOverMap: {},
-		hoverOutMap: {},
-		clickMap: {},
-		inputMap: {},
-		changeMap: {},
-		keyMap: {},
+		hoverOutMap : {},
+		clickMap    : {},
+		inputMap    : {},
+		changeMap   : {},
+		keyMap      : {},
 	};
 }
 
 function getActionFromDefinition(definition, eventType) {
 	if (definition.events[eventType]) return definition.events[eventType];
 	if (definition.on[eventType]) return definition.on[eventType];
-	return definition[`on${eventType.charAt(0).toUpperCase() + eventType.slice(1)}`] || null;
+	return definition[`on${Capitalize(eventType)}`] || null;
 }
 
 function analyzeUiDefinitions(definitions, analysis = null) {
@@ -77,7 +77,6 @@ function analyzeUiDefinitions(definitions, analysis = null) {
 }
 
 function ResolvePrecomputedAction(type, targetId) {
-	const runtime = Cache.UI.uiRuntime;
 	switch (type) {
 		case "pointerover": return Cache.UI.uiRuntime.hoverOverMap[targetId];
 		case "pointerout" : return Cache.UI.uiRuntime.hoverOutMap[targetId];
@@ -113,7 +112,7 @@ function HandleUiAction(action) {
 	}
 
 	switch (action.type) {
-		case "ui"     : void ApplyMenuUI(action.payload);                       return true;
+		case "ui"     : void applyMenu(action.payload);                         return true;
 		case "request": SendEvent("UI_REQUEST", { screenId: action.screenId }); return true;
 		case "event"  : SendEvent(action.name, action.payload);                 return true;
 		case "exit"   : ExitGame();                                             return true;
@@ -138,12 +137,11 @@ function HandleUiAction(action) {
 	}
 }
 
-async function ApplyMenuUI(payload) {
-	// Validation & Normalization
+async function applyMenu(payload) {
 	payload = await ValidateMenuPayload(payload);
 	if (payload === null) return null;
 
-	// Update Input Events Engine Listens for
+	// Update input events the ENGINE Listens for
 	UpdateInputEventTypes({ payloadType: "ui", payload });
 
 	Log("ENGINE", `UI screen load: ${payload.screenId}`, "log", "UI");
@@ -158,44 +156,48 @@ async function ApplyMenuUI(payload) {
 		);
 	}
 
-	// Cache the latest UI payload for input routing.
+	// Cache the latest UI payload for input routing
 	Cache.UI.lastPayload = payload;
 	Cache.UI.screenID = payload.screenId;
 	Cache.UI.elementIndex = uiAnalysis.elementIndex;
 	Cache.UI.uiRuntime = uiAnalysis.uiRuntime;
-	PushToSession(SESSION_KEYS.Cache, Cache);
+	STORAGE.Session.set(STORAGE.Keys.Cache, Cache);
 
 	Log("ENGINE", `UI Render: ${payload.screenId}`, "log", "UI");
 
 	CreateUI(payload);
 	Cursor.changeState("enabled");
 
-	// Start UI music after render.
-	if (payload.music) PlayMusic(payload.music.name, payload.music.src, payload.music);
+	// Start UI music
+	if (payload.music) Music.Play(payload.music.name, payload.music.src, payload.music);
 
-	// Notify engine consumers that the UI has been rendered and music (if any) started.
+	// Notify engine consumers that the UI has been rendered and music has started
 	SendEvent("UI_RENDERED", { screenId: payload.screenId, rootId: payload.rootId });
 
-	// If a boot sequence is awaiting the UI application, resolve it here.
 	if (Cache.UI.startupUiAppliedResolve) Cache.UI.startupUiAppliedResolve(true);
 	Cache.UI.startupUiAppliedResolve = null;
 
 	return payload;
 }
 
-function LoadScreen(payload) {
+function loadScreen(payload) {
 	UpdateInputEventTypes({ request: "ui" });
 	Cursor.changeState("hidden");
-	void ApplyMenuUI(payload);
+	void applyMenu(payload);
 }
 
-function ClearUI(rootId, clearCache = true) {
+const ApplyScreen = {
+	Menu   : applyMenu,
+	Loading: loadScreen,
+};
+
+function Clear(rootId, clearCache = true) {
 	if (clearCache) {
 		Cache.UI.lastPayload = null;
 		Cache.UI.screenID = null;
 		Cache.UI.elementIndex = {};
 		Cache.UI.uiRuntime = createUiRuntimeMaps();
-		PushToSession(SESSION_KEYS.Cache, Cache);
+		STORAGE.Session.set(STORAGE.Keys.Cache, Cache);
 	}
 
 	RemoveRoot(rootId);
@@ -206,4 +208,4 @@ function ClearUI(rootId, clearCache = true) {
 /* === EXPORTS === */
 // Public UI API for engine modules.
 
-export { CreateUI, ConvertHTML, ApplyMenuUI, LoadScreen, ClearUI, HandleUiAction, ResolvePrecomputedAction };
+export { CreateUI, ConvertHTML, ApplyScreen, Clear, HandleUiAction, ResolvePrecomputedAction };

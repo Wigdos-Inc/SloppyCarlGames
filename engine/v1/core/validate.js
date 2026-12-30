@@ -1,7 +1,9 @@
 import canonSchemas from "./canonSchemas.json" with { type: "json" };
-import cameraSets from "../camera/Sets.json" with { type: "json" };
+import cameraSets from "../camera/sets.json" with { type: "json" };
 import Normalize, { IsTemplateRef } from "./normalize.js";
-import { Log, ENTITY_TYPES } from "./meta.js";
+import { EPSILON, Log, ENTITY_TYPES } from "./meta.js";
+import { DegreesToRadians } from "../math/Utilities.js";
+import { CloneVector3, CrossVector3, ResolveVector3Axis, ScaleVector3, Vector3Length } from "../math/Vector3.js";
 
 const isPlainObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const normalizeSchemaKey = (key) => key.toLowerCase().replace(/[-_]/g, "");
@@ -98,6 +100,64 @@ function validatePayloadSchema(payload, rootKey, rootPath = rootKey) {
 }
 
 const logValidationErrors = (errors) => errors.forEach(error => Log("ENGINE", error, "error", "Validation"));
+
+// Check that each camera addon is an object with an id.
+function cameraAddonErrors(addons, path) {
+	if (addons === undefined) return [];
+	if (!Array.isArray(addons)) return [`${path}: expected an array of { id, ...options } addons.`];
+	return addons.flatMap((addon, index) => (
+		isPlainObject(addon) && typeof addon.id === "string" ? [] : [`${path}[${index}]: expected an object with an addon id.`]
+	));
+}
+
+// Reject an autoScroll the player can't follow.
+// Note: A switch mixes its own raw values with the level's instanced addons.
+function lockedScrollErrors(addons, setup, path) {
+	const scroll  = Array.isArray(addons) ? addons.find((addon) => addon?.id === "autoScroll") : undefined;
+	const options = setup.modeOptions ?? {};
+	const locked  = Array.isArray(options.lockAxes) ? options.lockAxes.map((lock) => lock?.axis) : [];
+	if (scroll === undefined || locked.length === 0) return [];
+
+	// Fill in missing values from the schema.
+	const fallbacks = canonSchemas.autoScrollAddon, view = canonSchemas.fixedCamSetup;
+	const authored  = isPlainObject(scroll.direction) ? scroll.direction : {};
+	const moves     = (vector, axis) => Number.isFinite(vector[axis]) && vector[axis] !== 0;
+	const direction = ["x", "y", "z"].some((axis) => moves(authored, axis)) ? authored : fallbacks.direction.__meta.fallback;
+	const errors    = locked.filter((axis) => moves(direction, axis)).map((axis) => `${path}: autoScroll scrolls along the locked axis '${axis}'.`);
+
+	// Find the screen's right and up directions the way fixedCam does.
+	const angle  = { ...view.modeOptions.angle.__meta.fallback, ...options.angle };
+	const reach  = setup.distance ?? view.distance.__meta.fallback;
+	const height = setup.heightOffset ?? view.heightOffset.__meta.fallback;
+	const yaw    = DegreesToRadians(angle.yaw), pitch = DegreesToRadians(angle.pitch);
+	const offset = { x: Math.cos(pitch) * Math.sin(yaw) * reach, y: height - Math.sin(pitch) * reach, z: Math.cos(pitch) * Math.cos(yaw) * reach };
+	const right  = { x: Math.cos(yaw), y: 0, z: -Math.sin(yaw) };
+	const up     = CrossVector3(right, ResolveVector3Axis(ScaleVector3(offset, -1)));
+
+	// Reject clamped edges that can only push along locked axes.
+	for (const side of ["left", "right", "top", "bottom"]) {
+		const clamped = typeof scroll.clamp?.[side] === "boolean" ? scroll.clamp[side] : fallbacks.clamp[side].__meta.fallback;
+		const push    = CloneVector3(side === "left" || side === "right" ? right : up);
+		for (const axis of locked) push[axis] = 0;
+		if (clamped && Vector3Length(push) <= EPSILON) errors.push(`${path}: the clamped ${side} edge can only push along locked axes.`);
+	}
+	return errors;
+}
+
+// Check the payload of a camera trigger or switch.
+// Note: The level's fixedCam fills in what a fixedCam payload leaves out.
+function cameraPayloadErrors(payload, path, fixedCam) {
+	const source = isPlainObject(payload) ? payload : {}, mode = source.mode;
+	if (mode !== "release" && !cameraSets.modes.includes(mode)) return [`${path}.mode: '${mode}' is not a camera mode or 'release'.`];
+
+	// Skip what normalize drops for releases and manual mode.
+	const errors = mode === "release" ? [] : cameraAddonErrors(source.addons, `${path}.addons`);
+	if (source.setup !== undefined && mode !== "release" && mode !== "manual") {
+		errors.push(...(isPlainObject(source.setup) ? validatePayloadSchema(source.setup, `${mode}Setup`, `${path}.setup`) : [`${path}.setup: expected an object.`]));
+	}
+	if (mode !== "fixedCam" || errors.length > 0) return errors;
+	return lockedScrollErrors(source.addons ?? fixedCam.addons, source.setup ?? fixedCam.setup, path);
+}
 
 function validateMenuElementTree(rawElements, path, errors) {
 	if (!Array.isArray(rawElements)) return;
@@ -244,7 +304,7 @@ function ValidateLevelPayload(payload) {
 		validateCollisionOverride(overrideSource.collisionOverride, `${path}.collisionOverride`);
 	}
 
-	// Check the skybox color's shape, which follows its mode. One dataType can't express that.
+	// Check that the skybox color fits its mode.
 	function validateSkybox(rawWorld, path) {
 		if (!isPlainObject(rawWorld) || !isPlainObject(rawWorld.skybox)) return;
 
@@ -257,22 +317,34 @@ function ValidateLevelPayload(payload) {
 		if (!isPlainObject(skybox.color)) errors.push(`${path}.color: expected object in 'fill' mode.`);
 	}
 
-	// Check the camera set. A custom set must author its starting mode.
+	// Check the level's camera config.
 	function validateCamera(rawCamera, path) {
 		const activeSet = rawCamera?.activeSet;
-		if (activeSet === "custom") {
-			if (!cameraSets.modes.includes(rawCamera.situations?.slowMovement)) errors.push(`${path}.situations.slowMovement: required mode when activeSet is 'custom'.`);
-			return;
+		if (activeSet === "custom" && !cameraSets.modes.includes(rawCamera.situations?.slowMovement)) {
+			errors.push(`${path}.situations.slowMovement: required mode when activeSet is 'custom'.`);
 		}
-		if (typeof activeSet === "string" && !Object.hasOwn(cameraSets.sets, activeSet)) errors.push(`${path}.activeSet: '${activeSet}' not allowed.`);
+		if (typeof activeSet === "string" && activeSet !== "custom" && activeSet !== "manual" && !Object.hasOwn(cameraSets.sets, activeSet)) {
+			errors.push(`${path}.activeSet: '${activeSet}' not allowed.`);
+		}
+
+		// Check each mode's setup and addons.
+		for (const mode of cameraSets.modes) {
+			const modeObject = rawCamera?.[mode];
+			if (mode === "manual" || !isPlainObject(modeObject)) continue;
+
+			const modeErrors = [...cameraAddonErrors(modeObject.addons, `${path}.${mode}.addons`), ...validatePayloadSchema(modeObject, `${mode}Setup`, `${path}.${mode}`)];
+			errors.push(...modeErrors);
+			if (mode === "fixedCam" && modeErrors.length === 0) errors.push(...lockedScrollErrors(modeObject.addons, modeObject, `${path}.fixedCam`));
+		}
 	}
 
 	function validateTrigger(rawTrigger, path) {
 		errors.push(...validatePayloadSchema(rawTrigger, "levelTrigger", path));
 		if (rawTrigger?.type !== "camera") return;
 
-		const mode = rawTrigger.payload?.mode;
-		if (mode !== "release" && !cameraSets.modes.includes(mode)) errors.push(`${path}.payload.mode: '${mode}' is not a camera mode or 'release'.`);
+		// Check the trigger against the level's fixedCam.
+		const fixedCam = isPlainObject(rawPayload.camera?.fixedCam) ? rawPayload.camera.fixedCam : {};
+		errors.push(...cameraPayloadErrors(rawTrigger.payload, `${path}.payload`, { addons: fixedCam.addons, setup: fixedCam }));
 	}
 
 	function validatePlayer(rawPlayer, path) {
@@ -314,7 +386,7 @@ function ValidateLevelPayload(payload) {
 			validateDetail(templateSource.shared.detail, `${path}.shared.detail`);
 		}
 		
-		// Require at least one part. A template has no shape of its own.
+		// Require at least one part to give the template a shape.
 		if (Array.isArray(templateSource.parts) && templateSource.parts.length === 0) errors.push(`${path}.parts: needs at least one part.`);
 		validateTemplateParts(templateSource.parts, `${path}.parts`);
 	}
@@ -329,7 +401,7 @@ function ValidateLevelPayload(payload) {
 		if (isPlainObject(templateSource.model)) validateTemplateParts(templateSource.model.parts, `${path}.model.parts`);
 	}
 
-	// Check every game template in each collection by its id.
+	// Check the game's templates.
 	function validateTemplates(rawTemplates) {
 		const templates = isPlainObject(rawTemplates) ? rawTemplates : {};
 		const collection = (name) => isPlainObject(templates[name]) ? templates[name] : {};
@@ -366,7 +438,7 @@ function ValidateLevelPayload(payload) {
 
 	const rawPayload = isPlainObject(payload) ? payload : {};
 
-	// Note: Templates go first. The rest of the payload may reference them.
+	// Report template errors before the objects that use them.
 	validateTemplates(rawPayload.templates);
 
 	validateSkybox(rawPayload.world, "level.world.skybox");
@@ -437,8 +509,7 @@ async function ValidateSimulatorPayload(payload) {
 	const normalized = await Normalize.SimulatorPayload({ ...payload, payloadType });
 	if (normalized.payloadType === "definition" && normalized.definition === null) return null;
 
-	// Reject a void, which leaves the Simulator nothing to show. Parts share the root's mode.
-	// Note: A template ref is checked by its own mode. Engine templates are never voids.
+	// Reject voids, which show nothing in the Simulator.
 	if (normalized.payloadType === "definition" && normalized.definition.mode === "void") {
 		Log("ENGINE", `Simulator: '${normalized.definition.id}' is made only of voids, which the Simulator can't show.`, "error", "Validation");
 		return null;
@@ -466,8 +537,8 @@ async function ValidateSimulatorBulkPayload(bulkPayload) {
 
 /* === RUNTIME REQUESTS === */
 
-// Validate and normalize small fire-and-forget requests from the running game.
-// Note: Scene lookups come in as a resolver function. core/ can't import handlers/.
+// Check requests from the running game.
+// Note: Scene lookups are passed in. core/ can't import handlers/.
 const ValidateRuntime = {
 	Particles: (request, generator, resolveTarget) => {
 		const errors = validatePayloadSchema(request, "particleRequest");
@@ -481,7 +552,7 @@ const ValidateRuntime = {
 		logValidationErrors(errors);
 		if (errors.length > 0) return null;
 
-		// Normalize the request, rejecting it when its template id doesn't exist.
+		// Reject unknown particle templates.
 		const normalized = Normalize.Runtime.Particles(request, generator);
 		if (normalized === null) {
 			logValidationErrors(["particleRequest.id: unknown particle template."]);
@@ -490,12 +561,21 @@ const ValidateRuntime = {
 		return normalized;
 	},
 
+	Camera: (payload, camera) => {
+		// Read the level's fixedCam as plain numbers.
+		const { distance, heightOffset, modeOptions: { angle, lockAxes } } = camera.fixedCam;
+		const setup  = { distance: distance.value, heightOffset: heightOffset.value, modeOptions: { angle: { yaw: angle.yaw.value, pitch: angle.pitch.value }, lockAxes } };
+		const errors = cameraPayloadErrors(payload, "Camera.Switch", { addons: camera.fixedCam.addons, setup });
+		logValidationErrors(errors);
+		if (errors.length > 0) return null;
+		return Normalize.Runtime.Camera(payload, camera);
+	},
+
 	helpers: {
-		// Check whether a generator's target is a scene object of the right type, with the named part.
 		targetExists(resolveTarget, target) {
 			if (!isPlainObject(target)) return "particleRequest.target: required when requesting a generator.";
 
-			// Treat an omitted partId as the object's own transform, not a missing part.
+			// Use the object itself when no part is named.
 			const partId = target.partId ?? null;
 			const entry  = resolveTarget(target.id, partId);
 			if (entry === undefined)           return `particleRequest.target: no scene object with id '${target.id}'.`;

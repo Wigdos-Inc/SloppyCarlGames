@@ -24,35 +24,13 @@ const { RequestLvl1Stage2Create } = await import("./levels/lvl1_stage2.js");
 // Use the engine default built-in splash sequence.
 const resolveStartupSplashPayload = () => ({ outputType: "default" });
 
-const handleSplashRequest = () => ENGINE.Startup.ProvideSplashScreenPayload(resolveStartupSplashPayload());
+const handleSplashRequest = () => ENGINE.Startup.SubmitSplashScreens(resolveStartupSplashPayload());
 
 // Proactively provide a splash payload; Bootup opens the acceptance window during init.
-ENGINE.Startup.ProvideSplashScreenPayload(resolveStartupSplashPayload());
+ENGINE.Startup.SubmitSplashScreens(resolveStartupSplashPayload());
 
 
-const SETTINGS_KEY = "settings";
 const SAVE_KEY = "saveData";
-
-const DEFAULT_SETTINGS = {
-	master: 0.5,
-	music: 1,
-	voice: 1,
-	menuSfx: 1,
-	gameSfx: 1,
-	cutscene: 1,
-	skipIntro: true,
-	debugMode: true,
-	mouseSensitivity: 50,
-	keyboardSensitivity: 50,
-	scatterDensity: "High",
-	scatterQuality: "High",
-	particles: "High",
-	simDistance: "High",
-	animations: "High",
-	frameRate: 60,
-	resolution: 100,
-	performancePreset: "High",
-};
 
 // Scatter quality and sim distance are always-on grades; the rest can be switched off.
 // Ultra sits outside PRESET_TIERS, so selecting it always resolves the preset to Custom.
@@ -62,27 +40,8 @@ const DISTANCE_LEVELS = ["Low", "Medium", "High", "Ultra"];
 const PRESET_LEVELS = ["Low", "Medium", "High", "Custom"];
 const PRESET_TIERS = PRESET_LEVELS.slice(0, -1);
 
-// Last frame rate slider notch, saved as a number and sent to the engine as Infinity.
+// Last frame rate slider notch, sent to the engine as Infinity.
 const UNCAPPED_FRAME_RATE = 145;
-
-const saveSettings = (settings) => localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-
-function loadSettings() {
-	const raw = localStorage.getItem(SETTINGS_KEY);
-	if (!raw) return null;
-
-	// Fill any keys missing from stale saved data and persist once, so downstream reads are complete.
-	const settings = JSON.parse(raw);
-	let added = false;
-	for (const key in DEFAULT_SETTINGS) {
-		if (!(key in settings)) {
-			settings[key] = DEFAULT_SETTINGS[key];
-			added = true;
-		}
-	}
-	if (added) saveSettings(settings);
-	return settings;
-}
 
 function normalizeStep(value, step) {
 	if (typeof value !== "number" || Number.isNaN(value)) return null;
@@ -176,75 +135,14 @@ function resolveSettingsTargetId(targetId) {
 	return targetId;
 }
 
-function getSettingsSnapshot() {
-	const stored = loadSettings();
-	if (stored) return stored;
-
-	const cfg = ENGINE.Config;
-	const snapshot = {
-		master             : cfg.Volume.Master,
-		music              : cfg.Volume.Music,
-		voice              : cfg.Volume.Voice,
-		menuSfx            : cfg.Volume.MenuSfx,
-		gameSfx            : cfg.Volume.GameSfx,
-		cutscene           : cfg.Volume.Cutscene,
-		skipIntro          : cfg.Debug.Skip.Intro,
-		debugMode          : cfg.Debug.All,
-		mouseSensitivity   : cfg.Camera.Sensitivity.Mouse,
-		keyboardSensitivity: cfg.Camera.Sensitivity.Keyboard,
-		scatterDensity     : cfg.Performance.Scatter.Density,
-		scatterQuality     : cfg.Performance.Scatter.Quality,
-		particles          : cfg.Performance.Particles,
-		simDistance        : cfg.Performance.SimDistance,
-		animations         : cfg.Performance.Animations,
-		frameRate          : cfg.Performance.FrameRate,
-		resolution         : cfg.Performance.Resolution,
-	};
-	snapshot.performancePreset = derivePerformancePreset(snapshot);
-	return snapshot;
-}
-
-function syncSettingsUi(settings) {
-	updateSliderVisual("setting-master", settings.master);
-	updateSliderVisual("setting-music", settings.music);
-	updateSliderVisual("setting-voice", settings.voice);
-	updateSliderVisual("setting-menu-sfx", settings.menuSfx);
-	updateSliderVisual("setting-game-sfx", settings.gameSfx);
-	updateSliderVisual("setting-cutscenes-volume", settings.cutscene);
-
-	updateToggleVisual("setting-skip-intro", Boolean(settings.skipIntro));
-	updateToggleVisual("setting-debug-mode", Boolean(settings.debugMode));
-
-	PERCENT_SLIDER_MAP.forEach((entry) => updatePercentSliderVisual(entry.id, settings[entry.key], entry.min));
-
-	TIER_SLIDER_MAP.forEach((entry) => updateLeveledSliderVisual(entry.id, entry.levels, settings[entry.key]));
-	updateFrameRateVisual("setting-frame-rate", settings.frameRate);
-	updateLeveledSliderVisual(PRESET_SLIDER_ID, PRESET_LEVELS, settings.performancePreset);
-}
-
-function applySettings(settings) {
-	const cfg = ENGINE.Config;
-	cfg.Volume.Master = settings.master;
-	cfg.Volume.Music = settings.music;
-	cfg.Volume.Voice = settings.voice;
-	cfg.Volume.MenuSfx = settings.menuSfx;
-	cfg.Volume.GameSfx = settings.gameSfx;
-	cfg.Volume.Cutscene = settings.cutscene;
-	cfg.Debug.Skip.Intro = settings.skipIntro;
-	cfg.Debug.All = settings.debugMode;
-	cfg.Camera.Sensitivity.Mouse = settings.mouseSensitivity;
-	cfg.Camera.Sensitivity.Keyboard = settings.keyboardSensitivity;
-	cfg.Performance.Scatter.Density = settings.scatterDensity;
-	cfg.Performance.Scatter.Quality = settings.scatterQuality;
-	cfg.Performance.Particles = settings.particles;
-	cfg.Performance.SimDistance = settings.simDistance;
-	cfg.Performance.Animations = settings.animations;
-	cfg.Performance.FrameRate = settings.frameRate === UNCAPPED_FRAME_RATE ? Infinity : settings.frameRate;
-	cfg.Performance.Resolution = settings.resolution;
-
-	ENGINE.Audio.UpdateActiveAudioVolumes();
-
-	syncSettingsUi(settings);
+// Show the engine's config in the settings menu.
+function syncSettingsUi() {
+	VOLUME_SLIDER_MAP.forEach((entry) => updateSliderVisual(entry.id, entry.group[entry.key]));
+	TOGGLE_MAP.forEach((entry) => updateToggleVisual(entry.id, entry.group[entry.key]));
+	PERCENT_SLIDER_MAP.forEach((entry) => updatePercentSliderVisual(entry.id, entry.group[entry.key], entry.min));
+	TIER_SLIDER_MAP.forEach((entry) => updateLeveledSliderVisual(entry.id, entry.levels, entry.group[entry.key]));
+	updateFrameRateVisual(FRAME_RATE_SLIDER.id, FRAME_RATE_SLIDER.group[FRAME_RATE_SLIDER.key]);
+	updateLeveledSliderVisual(PRESET_SLIDER_ID, PRESET_LEVELS, derivePerformancePreset());
 }
 
 function loadSave() {
@@ -300,161 +198,130 @@ function handleLevelPaused() {
 }
 
 function handleLevelResumed() {
-	ENGINE.UI.ClearUI(PAUSE_ROOT_ID);
+	ENGINE.UI.Clear(PAUSE_ROOT_ID);
 }
 
 function handlePauseResume() {
-	ENGINE.Level.ResumeLevel();
+	ENGINE.Level.Resume();
 }
 
 function handlePauseRestart() {
 	const saveData = loadSave() || { levelIndex: 0, stageIndex: 0 };
-	ENGINE.UI.ClearUI(PAUSE_ROOT_ID);
-	ENGINE.Level.ClearLevel();
+	ENGINE.UI.Clear(PAUSE_ROOT_ID);
+	ENGINE.Level.Clear();
 	startGame(saveData);
 	void requestLevelLoad(saveData);
 }
 
 function handlePauseExit() {
-	ENGINE.UI.ClearUI(PAUSE_ROOT_ID);
-	ENGINE.Level.ClearLevel();
-	ENGINE.Audio.StopMusic();
+	ENGINE.UI.Clear(PAUSE_ROOT_ID);
+	ENGINE.Level.Clear();
+	ENGINE.Audio.Music.Stop();
 	window.dispatchEvent(new CustomEvent("UI_REQUEST", { detail: { screenId: "TitleScreen" } }));
 }
 
+const { Volume, Debug, Camera, Performance } = ENGINE.Config;
+
 const VOLUME_SLIDER_MAP = [
-	{ id: "setting-master",           key: "master" },
-	{ id: "setting-music",            key: "music" },
-	{ id: "setting-voice",            key: "voice" },
-	{ id: "setting-menu-sfx",         key: "menuSfx" },
-	{ id: "setting-game-sfx",         key: "gameSfx" },
-	{ id: "setting-cutscenes-volume", key: "cutscene" },
+	{ id: "setting-master",           group: Volume, key: "Master" },
+	{ id: "setting-music",            group: Volume, key: "Music" },
+	{ id: "setting-voice",            group: Volume, key: "Voice" },
+	{ id: "setting-menu-sfx",         group: Volume, key: "MenuSfx" },
+	{ id: "setting-game-sfx",         group: Volume, key: "GameSfx" },
+	{ id: "setting-cutscenes-volume", group: Volume, key: "Cutscene" },
 ];
 
 // Resolution floors at 5; a 0% buffer makes the projection aspect NaN.
 const PERCENT_SLIDER_MAP = [
-	{ id: "setting-sensitivity-mouse",    key: "mouseSensitivity",    min: 0 },
-	{ id: "setting-sensitivity-keyboard", key: "keyboardSensitivity", min: 0 },
-	{ id: "setting-resolution",           key: "resolution",          min: 5 },
+	{ id: "setting-sensitivity-mouse",    group: Camera.Sensitivity, key: "Mouse",      min: 0 },
+	{ id: "setting-sensitivity-keyboard", group: Camera.Sensitivity, key: "Keyboard",   min: 0 },
+	{ id: "setting-resolution",           group: Performance,        key: "Resolution", min: 5 },
 ];
 
 const TOGGLE_MAP = [
-	{ id: "setting-skip-intro", key: "skipIntro" },
-	{ id: "setting-debug-mode", key: "debugMode" },
+	{ id: "setting-skip-intro", group: Debug.Skip, key: "Intro" },
+	{ id: "setting-debug-mode", group: Debug,      key: "All" },
 ];
 
 const TIER_SLIDER_MAP = [
-	{ id: "setting-scatter-density",  key: "scatterDensity",  levels: TIER_LEVELS },
-	{ id: "setting-scatter-quality", key: "scatterQuality", levels: GRADED_LEVELS },
-	{ id: "setting-particles",       key: "particles",      levels: TIER_LEVELS },
-	{ id: "setting-sim-distance",    key: "simDistance",    levels: DISTANCE_LEVELS },
-	{ id: "setting-animations",      key: "animations",     levels: TIER_LEVELS },
+	{ id: "setting-scatter-density", group: Performance.Scatter, key: "Density",     levels: TIER_LEVELS },
+	{ id: "setting-scatter-quality", group: Performance.Scatter, key: "Quality",     levels: GRADED_LEVELS },
+	{ id: "setting-particles",       group: Performance,         key: "Particles",   levels: TIER_LEVELS },
+	{ id: "setting-sim-distance",    group: Performance,         key: "SimDistance", levels: DISTANCE_LEVELS },
+	{ id: "setting-animations",      group: Performance,         key: "Animations",  levels: TIER_LEVELS },
 ];
 
+const FRAME_RATE_SLIDER = { id: "setting-frame-rate", group: Performance, key: "FrameRate" };
 const PRESET_SLIDER_ID = "setting-performance-preset";
 
 // Map a preset tier a slider lacks (Medium on scatter quality) to High.
 const presetLevel = (entry, tier) => entry.levels.includes(tier) ? tier : "High";
 
 // Presets only span Low/Medium/High, so a Disabled tier always reads as Custom.
-function derivePerformancePreset(settings) {
-	const matchedTier = PRESET_TIERS.find(
-		(tier) => TIER_SLIDER_MAP.every((entry) => settings[entry.key] === presetLevel(entry, tier))
-	);
-	return matchedTier || "Custom";
-}
-
-function applyPerformancePreset(presetName, settings) {
-	if (presetName === "Custom") return;
-	TIER_SLIDER_MAP.forEach((entry) => {
-		settings[entry.key] = presetLevel(entry, presetName);
-		updateLeveledSliderVisual(entry.id, entry.levels, settings[entry.key]);
-	});
+// A slider being dragged counts at its dragged level.
+function derivePerformancePreset(dragged = null, draggedLevel = null) {
+	const levelOf = (entry) => entry === dragged ? draggedLevel : entry.group[entry.key];
+	return PRESET_TIERS.find((tier) => TIER_SLIDER_MAP.every((entry) => levelOf(entry) === presetLevel(entry, tier))) || "Custom";
 }
 
 function handleSettingsInput(payload) {
 	if (!payload.targetId) return;
 
-	const resolvedTargetId = resolveSettingsTargetId(payload.targetId);
-	if (!resolvedTargetId) return;
-
-	const settings = loadSettings() || { ...DEFAULT_SETTINGS };
-
+	const targetId = resolveSettingsTargetId(payload.targetId);
 	const value = typeof payload.value === "string" ? Number(payload.value) : payload.value;
-	let changedKey = null;
-	let changedValue = null;
+	const changes = [];
 
-	const volumeEntry = VOLUME_SLIDER_MAP.find((entry) => entry.id === resolvedTargetId);
-	if (volumeEntry && typeof value === "number") {
-		const nextValue = normalizeStep(value, 0.1);
-		if (nextValue !== null) {
-			settings[volumeEntry.key] = nextValue;
-			changedKey = volumeEntry.key;
-			changedValue = nextValue;
-			updateSliderVisual(volumeEntry.id, nextValue);
+	const toggleEntry = TOGGLE_MAP.find((entry) => entry.id === targetId);
+	if (toggleEntry && payload.type === "click") changes.push([toggleEntry, !toggleEntry.group[toggleEntry.key]]);
+
+	if (typeof value === "number") {
+		const volumeEntry = VOLUME_SLIDER_MAP.find((entry) => entry.id === targetId);
+		if (volumeEntry) {
+			const stepped = normalizeStep(value, 0.1);
+			if (stepped !== null) changes.push([volumeEntry, stepped]);
+			updateSliderVisual(targetId, value);
+		}
+
+		const percentEntry = PERCENT_SLIDER_MAP.find((entry) => entry.id === targetId);
+		if (percentEntry) {
+			changes.push([percentEntry, stepPercent(value, percentEntry.min)]);
+			updatePercentSliderVisual(targetId, value, percentEntry.min);
+		}
+
+		const tierEntry = TIER_SLIDER_MAP.find((entry) => entry.id === targetId);
+		if (tierEntry) {
+			const tierName = tierEntry.levels[ENGINE.Math.Other.Clamp(Math.round(value), 0, tierEntry.levels.length - 1)];
+			changes.push([tierEntry, tierName]);
+			updateLeveledSliderVisual(targetId, tierEntry.levels, tierName);
+			updateLeveledSliderVisual(PRESET_SLIDER_ID, PRESET_LEVELS, derivePerformancePreset(tierEntry, tierName));
+		}
+
+		if (targetId === PRESET_SLIDER_ID) {
+			const presetName = PRESET_LEVELS[ENGINE.Math.Other.Clamp(Math.round(value), 0, PRESET_LEVELS.length - 1)];
+			if (presetName !== "Custom") TIER_SLIDER_MAP.forEach((entry) => changes.push([entry, presetLevel(entry, presetName)]));
+			changes.forEach(([entry, level]) => updateLeveledSliderVisual(entry.id, entry.levels, level));
+			updateLeveledSliderVisual(targetId, PRESET_LEVELS, presetName);
+		}
+
+		if (targetId === FRAME_RATE_SLIDER.id) {
+			const stepped = ENGINE.Math.Other.Clamp(Math.round(value), 30, UNCAPPED_FRAME_RATE);
+			changes.push([FRAME_RATE_SLIDER, stepped === UNCAPPED_FRAME_RATE ? Infinity : stepped]);
+			updateFrameRateVisual(targetId, stepped);
 		}
 	}
 
-	const percentEntry = PERCENT_SLIDER_MAP.find((entry) => entry.id === resolvedTargetId);
-	if (percentEntry && typeof value === "number") {
-		const stepped = stepPercent(value, percentEntry.min);
-		settings[percentEntry.key] = stepped;
-		changedKey = percentEntry.key;
-		changedValue = stepped;
-		updatePercentSliderVisual(percentEntry.id, stepped, percentEntry.min);
-	}
-
-	const toggleEntry = TOGGLE_MAP.find((entry) => entry.id === resolvedTargetId);
-	if (toggleEntry && payload.type === "click") {
-		settings[toggleEntry.key] = !settings[toggleEntry.key];
-		changedKey = toggleEntry.key;
-		changedValue = settings[toggleEntry.key];
-		updateToggleVisual(toggleEntry.id, settings[toggleEntry.key]);
-	}
-
-	const tierEntry = TIER_SLIDER_MAP.find((entry) => entry.id === resolvedTargetId);
-	if (tierEntry && typeof value === "number") {
-		const index = ENGINE.Math.Other.Clamp(Math.round(value), 0, tierEntry.levels.length - 1);
-		const tierName = tierEntry.levels[index];
-		settings[tierEntry.key] = tierName;
-		changedKey = tierEntry.key;
-		changedValue = tierName;
-		updateLeveledSliderVisual(tierEntry.id, tierEntry.levels, tierName);
-
-		settings.performancePreset = derivePerformancePreset(settings);
-		updateLeveledSliderVisual(PRESET_SLIDER_ID, PRESET_LEVELS, settings.performancePreset);
-	}
-
-	if (resolvedTargetId === PRESET_SLIDER_ID && typeof value === "number") {
-		const index = ENGINE.Math.Other.Clamp(Math.round(value), 0, PRESET_LEVELS.length - 1);
-		const presetName = PRESET_LEVELS[index];
-		settings.performancePreset = presetName;
-		changedKey = "performancePreset";
-		changedValue = presetName;
-		applyPerformancePreset(presetName, settings);
-		updateLeveledSliderVisual(PRESET_SLIDER_ID, PRESET_LEVELS, presetName);
-	}
-
-	if (resolvedTargetId === "setting-frame-rate" && typeof value === "number") {
-		const stepped = ENGINE.Math.Other.Clamp(Math.round(value), 30, UNCAPPED_FRAME_RATE);
-		settings.frameRate = stepped;
-		changedKey = "frameRate";
-		changedValue = stepped;
-		updateFrameRateVisual("setting-frame-rate", stepped);
-	}
-
 	// Sliders only update visuals while dragged and commit on release.
-	if (!changedKey || payload.type === "input") return;
+	if (payload.type === "input") return;
 
-	saveSettings(settings);
-	applySettings(settings);
+	// Custom has no levels of its own. Move the slider back to the preset in use.
+	if (targetId === PRESET_SLIDER_ID && changes.length === 0) syncSettingsUi();
+	if (changes.length === 0) return;
 
-	ENGINE.Log(
-		"GAME",
-		`Settings change: ${changedKey}=${changedValue}`,
-		"log",
-		"Settings"
-	);
+	for (const [entry, next] of changes) entry.group[entry.key] = next;
+	ENGINE.Audio.ApplyVolume();
+	syncSettingsUi();
+
+	ENGINE.Log("GAME", `Settings change: ${changes.map(([entry, next]) => `${entry.id}=${next}`).join(", ")}`, "log", "Settings");
 }
 
 function showLevelSelectPanel(panelIndex) {
@@ -564,12 +431,48 @@ function handlePlayerInput(payload) {
 	}
 }
 
+// Whether a level is running, so the camera keys only act inside one.
+let levelRunning = false;
+
+// Offset a point from where the player stands.
+const nearPlayer = (at, x, y, z) => ({ x: at.x + x, y: at.y + y, z: at.z + z });
+
+// A gentle S-curve past the player, bending once on each side.
+const testTrack = (at) => [nearPlayer(at, -20, 5, 12), nearPlayer(at, -8, 5, 8), nearPlayer(at, 8, 5, 12), nearPlayer(at, 20, 5, 8)].map((position) => ({ position }));
+
+// Camera test keys. Each one builds its mode around where the player stands, and 0 hands the camera back to the level.
+const CAMERA_KEYS = {
+	Digit1: () => ["fixedCam", {
+		setup : { distance: 10, heightOffset: 2, modeOptions: { angle: { yaw: 0, pitch: -10 }, lockAxes: [{ axis: "z" }] } },
+		addons: [{ id: "autoScroll", direction: { x: 1, y: 0, z: 0 }, speed: 3, clamp: { left: true, right: false, top: false, bottom: false } }],
+	}],
+	Digit2: (at) => ["staticCam", {
+		addons: [{ id: "teleporting", nodes: [nearPlayer(at, 15, 6, 0), nearPlayer(at, -15, 6, 0), nearPlayer(at, 0, 6, 15), nearPlayer(at, 0, 6, -15)] }],
+	}],
+	Digit3: (at) => ["trackCam", { setup: { modeOptions: { points: testTrack(at), aim: "target" } } }],
+	Digit4: (at) => ["trackCam", {
+		setup : { modeOptions: { points: testTrack(at), aim: "target" } },
+		addons: [{ id: "cutscene", keytimesMs: [0, 2000, 4000, 6000] }],
+	}],
+	Digit0: () => ["release", {}],
+};
+
+function handleCameraInput(payload) {
+	const build = CAMERA_KEYS[payload.code];
+	if (payload.type !== "keydown" || build === undefined || !levelRunning) return;
+
+	const [mode, options] = build(ENGINE.Level.Player.GetState().transform.position);
+	ENGINE.Level.Camera.Switch(mode, options);
+	ENGINE.Log("GAME", `Camera key ${payload.code}: ${mode}`, "log", "Game");
+}
+
 function handleUserInput(event) {
 	const payload = event.detail;
 	handleSettingsInput(payload);
 	handleSettingsPageInput(payload);
 	handleLevelSelectInput(payload);
 	handlePlayerInput(payload);
+	handleCameraInput(payload);
 }
 
 const fallTestState = {
@@ -578,9 +481,9 @@ const fallTestState = {
 	landed: false,
 };
 
-function handleEntitySpawn(event) {
+function handleEntityLifetime(event) {
 	const detail = event.detail;
-	if (detail.id !== "cnu-fall-cube") return;
+	if (detail.type !== "spawn" || detail.id !== "cnu-fall-cube") return;
 
 	fallTestState.startTime = performance.now();
 	fallTestState.startPosition = { x: detail.position.x, y: detail.position.y, z: detail.position.z };
@@ -598,9 +501,9 @@ function handleEntitySpawn(event) {
 	);
 }
 
-function handleEntityCollision(event) {
+function handleEntityPhysics(event) {
 	const detail = event.detail;
-	if (detail.id !== "cnu-fall-cube") return;
+	if (detail.label !== "contact" || detail.id !== "cnu-fall-cube") return;
 
 	// Above the landed latch: sparks on every ground contact, not just the first.
 	if (detail.collision.result.includes("floor")) ENGINE.Level.SpawnParticles({ id: "spark", position: detail.position, overrides: { count: 40, spread: "max" } }, false);
@@ -667,19 +570,17 @@ window.addEventListener("USER_INPUT", handleUserInput);
 window.addEventListener("DELETE_SAVE_DATA", deleteSaveData);
 window.addEventListener("LEVEL_REQUEST", handleLevelRequest);
 window.addEventListener("LOAD_GAME", handleLoadGame);
+window.addEventListener("LEVEL_READY", () => { levelRunning = true; });
+window.addEventListener("LEVEL_STOPPED", () => { levelRunning = false; });
 window.addEventListener("LEVEL_PAUSED", handleLevelPaused);
 window.addEventListener("LEVEL_RESUMED", handleLevelResumed);
 window.addEventListener("PAUSE_RESUME", handlePauseResume);
 window.addEventListener("PAUSE_RESTART", handlePauseRestart);
 window.addEventListener("PAUSE_EXIT", handlePauseExit);
-window.addEventListener("ENTITY_SPAWN", handleEntitySpawn);
-window.addEventListener("ENTITY_COLLISION", handleEntityCollision);
+window.addEventListener("ENTITY_LIFETIME", handleEntityLifetime);
+window.addEventListener("ENTITY_PHYSICS", handleEntityPhysics);
 window.addEventListener("UI_RENDERED", (event) => {
-	if (event.detail.screenId === "Settings") syncSettingsUi(getSettingsSnapshot());
+	if (event.detail.screenId === "Settings") syncSettingsUi();
 });
-
-const initialSettings = loadSettings();
-if (initialSettings) applySettings(initialSettings);
-else syncSettingsUi(getSettingsSnapshot());
 
 void ENGINE;

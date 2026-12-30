@@ -1,11 +1,15 @@
 {
-  "modes": ["orbitCam", "freeCam", "chaseCam", "sideCam"],
+  "modes": ["orbitCam", "freeCam", "chaseCam", "sideCam", "fixedCam", "staticCam", "trackCam", "manual"],
   "situations": ["slowMovement", "fastMovement", "slope", "smallLoop", "largeLoop"],
   "addons": {
-    "orbitCam": [],
+    "orbitCam": ["blockerZoom", "blockerFade"],
     "freeCam": [],
-    "chaseCam": ["noLoopRoll", "noSlopeRoll", "noRampRoll"],
-    "sideCam": ["loopControls", "loopCam", "noLoopRoll", "noSlopeRoll", "noRampRoll"]
+    "chaseCam": ["noLoopRoll", "noSlopeRoll", "noRampRoll", "blockerZoom", "blockerFade"],
+    "sideCam": ["loopControls", "loopCam", "noLoopRoll", "noSlopeRoll", "noRampRoll", "blockerZoom", "blockerFade"],
+    "fixedCam": ["autoScroll", "blockerZoom", "blockerFade"],
+    "staticCam": ["teleporting", "blockerZoom", "blockerFade"],
+    "trackCam": ["cutscene", "blockerZoom", "blockerFade"],
+    "manual": []
   },
   "sets": {
     "carlCamSet": {
@@ -17,10 +21,14 @@
         "largeLoop": "chaseCam"
       },
       "addons": {
-        "orbitCam": [],
+        "orbitCam": [{ "id": "blockerZoom" }],
         "freeCam": [],
-        "chaseCam": ["noRampRoll"],
-        "sideCam": ["loopControls", "loopCam"]
+        "chaseCam": [{ "id": "noRampRoll" }, { "id": "blockerZoom" }],
+        "sideCam": [{ "id": "loopControls" }, { "id": "loopCam" }, { "id": "blockerZoom" }],
+        "fixedCam": [],
+        "staticCam": [],
+        "trackCam": [],
+        "manual": []
       }
     }
   }

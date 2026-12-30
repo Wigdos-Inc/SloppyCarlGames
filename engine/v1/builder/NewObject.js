@@ -36,43 +36,34 @@ import {
 	Vector3ToArray
 } from "../math/Vector3.js";
 
-function computeObbFromMesh(mesh) {
-	const modelMatrix = CreateModelMatrix(mesh.transform);
-	return {
-		type: "obb",
-		center: mesh.display.aabb.min.clone().set(AabbCenter(mesh.display.aabb)),
-		halfExtents: mesh.performance.localBounds.max.clone().set(AabbHalfExtents(mesh.performance.localBounds)).multiply(AbsoluteVector3(mesh.transform.scale)),
-		axes: [
-			ResolveVector3Axis(ArrayToVector3(modelMatrix, 0)),
-			ResolveVector3Axis(ArrayToVector3(modelMatrix, 4)),
-			ResolveVector3Axis(ArrayToVector3(modelMatrix, 8))
-		],
-	};
-}
-
-function computeAabbFromMesh(mesh) {
-	return {
-		type: "aabb",
-		min: mesh.display.aabb.min.clone(),
-		max: mesh.display.aabb.max.clone(),
-	};
-}
-
-function computeTriangleSoupFromMesh(mesh) {
-	const toUnit = (vertex) => new UnitVector3(vertex.x, vertex.y, vertex.z, "cnu");
-	const placed = MeshTriangles(mesh.geometry.positions, mesh.geometry.indices, CreateModelMatrix(mesh.transform));
-	const triangles = placed.map(({ a, b, c, normal }) => ({ a: toUnit(a), b: toUnit(b), c: toUnit(c), normal }));
-	return SoupBounds("triangle-soup", triangles);
-}
+// Build bounds from a mesh
+const computeBounds = {
+	aabb: (mesh) => ({ type: "aabb", min: mesh.display.aabb.min.clone(), max: mesh.display.aabb.max.clone() }),
+	obb : function(mesh) {
+		const { display, performance, transform } = mesh, bounds = performance.localBounds;
+		return {
+			type       : "obb",
+			center     : display.aabb.min.clone().set(AabbCenter(display.aabb)),
+			halfExtents: bounds.max.clone().set(AabbHalfExtents(bounds)).multiply(AbsoluteVector3(transform.scale)),
+			axes       : [0, 4, 8].map(entry => ResolveVector3Axis(ArrayToVector3(CreateModelMatrix(transform), entry)))
+		};
+	},
+	soup: function(mesh) {
+		const toUnit    = (vertex) => new UnitVector3(vertex.x, vertex.y, vertex.z, "cnu");
+		const placed    = MeshTriangles(mesh.geometry.positions, mesh.geometry.indices, CreateModelMatrix(mesh.transform));
+		const triangles = placed.map(({ a, b, c, normal }) => ({ a: toUnit(a), b: toUnit(b), c: toUnit(c), normal }));
+		return SoupBounds("triangle-soup", triangles);
+	},
+};
 
 function computeDetailedBounds(mesh, collisionShape) {
 	switch(collisionShape) {
-		case "none"         : return null;
 		case "sphere"       : return SphereFromAabb(mesh.display.aabb, false);
 		case "capsule"      : return CapsuleFromAabb(mesh.display.aabb);
-		case "triangle-soup": return computeTriangleSoupFromMesh(mesh);
-		case "aabb"         : return computeAabbFromMesh(mesh);
-		case "obb"          : return computeObbFromMesh(mesh);
+		case "triangle-soup": return computeBounds.soup(mesh);
+		case "aabb"         : return computeBounds.aabb(mesh);
+		case "obb"          : return computeBounds.obb(mesh);
+		default             : return null;
 	}
 }
 
@@ -93,16 +84,16 @@ const readVertices = (positions) => Array.from({ length: positions.length / 3 },
 // Instance a plain box into UnitVector3 corners.
 const unitBox = ({ min, max }) => ({ min: new UnitVector3(min.x, min.y, min.z, "cnu"), max: new UnitVector3(max.x, max.y, max.z, "cnu") });
 
-function generateSphereUvs(positions) {
-	const vertices = readVertices(positions);
+function generateSphereUVs(positions) {
+	const vertices     = readVertices(positions);
 	const { min, max } = PointsAabb(vertices);
-
-	const center = ScaleVector3(AddVector3(min, max), 0.5);
-	const radius = MaxVector3(ToVector3(0.0001), ScaleVector3(SubtractVector3(max, min), 0.5));
 
 	const uvs = [];
 	for (const point of vertices) {
-		const { x, y, z } = DivideVector3(SubtractVector3(point, center), radius);
+		const { x, y, z } = DivideVector3(
+			SubtractVector3(point, ScaleVector3(AddVector3(min, max), 0.5)), 
+			MaxVector3(ToVector3(0.0001), ScaleVector3(SubtractVector3(max, min), 0.5))
+		);
 		uvs.push(
 			(Math.atan2(z, (x)) + Math.PI) / (Math.PI * 2), 
 			Math.acos(Clamp(y, -1, 1)) / Math.PI
@@ -112,8 +103,8 @@ function generateSphereUvs(positions) {
 	return uvs;
 }
 
-function GenerateFaceProjectedUvs(positions, faceGroups, normalize = false) {
-	const getProjectedAxesFromNormal = (normal) => {
+function GenerateFaceUVs(positions, faceGroups, normalize = false) {
+	const getFaceAxes = (normal) => {
 		const n = AbsoluteVector3(normal);
 		if (n.x >= n.y && n.x >= n.z) return ["z", "y"];
 		if (n.y >= n.x && n.y >= n.z) return ["x", "z"];
@@ -124,10 +115,9 @@ function GenerateFaceProjectedUvs(positions, faceGroups, normalize = false) {
 
 	if (!normalize) {
 		for (const group of faceGroups) {
-			const [uAxis, vAxis] = getProjectedAxesFromNormal(group.normal);
+			const [uAxis, vAxis] = getFaceAxes(group.normal);
 			for (const vertexIndex of group.vertexIndices) {
-				const vertex = ArrayToVector3(positions, vertexIndex, true);
-				const uvOffset = vertexIndex * 2;
+				const vertex = ArrayToVector3(positions, vertexIndex, true), uvOffset = vertexIndex * 2;
 				uvs[uvOffset + 0] = vertex[uAxis];
 				uvs[uvOffset + 1] = vertex[vAxis];
 			}
@@ -138,7 +128,7 @@ function GenerateFaceProjectedUvs(positions, faceGroups, normalize = false) {
 	// Stretch the UVs from 0 to 1 across each face, and record each face's size.
 	const faceSpans = [];
 	for (const group of faceGroups) {
-		const [uAxis, vAxis] = getProjectedAxesFromNormal(group.normal);
+		const [uAxis, vAxis] = getFaceAxes(group.normal);
 		let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity;
 
 		for (const vertexIndex of group.vertexIndices) {
@@ -154,8 +144,7 @@ function GenerateFaceProjectedUvs(positions, faceGroups, normalize = false) {
 		faceSpans.push({ uSpan, vSpan });
 
 		for (const vertexIndex of group.vertexIndices) {
-			const vertex = ArrayToVector3(positions, vertexIndex, true);
-			const uvOffset = vertexIndex * 2;
+			const vertex = ArrayToVector3(positions, vertexIndex, true), uvOffset = vertexIndex * 2;
 			uvs[uvOffset + 0] = (vertex[uAxis] - minU) / uSpan;
 			uvs[uvOffset + 1] = (vertex[vAxis] - minV) / vSpan;
 		}
@@ -166,15 +155,15 @@ function GenerateFaceProjectedUvs(positions, faceGroups, normalize = false) {
 
 function GenerateUVs(positions, geometry) {
 	if (geometry.uvs)                 return geometry.uvs;
-	if (geometry.uvMode === "sphere") return generateSphereUvs(positions);
-	return GenerateFaceProjectedUvs(positions, geometry.faceGroups);
+	if (geometry.uvMode === "sphere") return generateSphereUVs(positions);
+	return                                   GenerateFaceUVs(positions, geometry.faceGroups);
 }
 
-const computeBounds = (positions) => unitBox(PointsAabb(readVertices(positions)));
+const computeLocalBounds = (positions) => unitBox(PointsAabb(readVertices(positions)));
 
 // Fit bounds around the geometry. Camera-following sprites use a cube to fit every angle.
 function computeMeshBounds(positions, dimensions, sprite) {
-	if (sprite === null || sprite.follow === "none") return computeBounds(positions);
+	if (sprite === null || sprite.follow === "none") return computeLocalBounds(positions);
 
 	const half = Math.hypot(dimensions.x, dimensions.y) * 0.5;
 	return { min: new UnitVector3(-half, -half, -half, "cnu"), max: new UnitVector3(half, half, half, "cnu") };
@@ -199,13 +188,13 @@ function computeCenterLine(shape, geometry, transform) {
 
 // Fit a mesh's world box around its vertices. 
 // Note: A rough box or camera-following sprite places its local box instead.
-function computeMeshWorldAabb(mesh, rough) {
+function computeMeshAabb(mesh, rough) {
 	const sprite     = mesh.primitive === "plane" ? mesh.detail.primitiveOptions.sprite : null;
 	const fromBounds = rough || (sprite !== null && sprite.follow !== "none");
 	return computeWorldAabb(fromBounds ? BoxCorners(mesh.performance.localBounds).flatMap(Vector3ToArray) : mesh.geometry.positions, mesh.transform);
 }
 
-// Give a mesh its own base texture record and the registry key it draws with. 
+// Give a mesh its own base texture record and a registry key it draws with
 // Note: Image sprites have no template.
 function buildBaseTexture(texture, spriteImage) {
 	if (spriteImage !== null) return { registryID: `sprite::${spriteImage.path}`, faceNoiseGroups: null };
@@ -214,7 +203,7 @@ function buildBaseTexture(texture, spriteImage) {
 }
 
 // Build and freeze a part's geometry template, shared by every instance of its blueprint.
-function buildEntityPartGeometryTemplate(shape, dimensions, primitiveOptions, texture, sprite) {
+function buildPartGeometry(shape, dimensions, primitiveOptions, texture, sprite) {
 	const geometry         = BuildGeometry(shape, dimensions, primitiveOptions);
 	const textureBlueprint = sprite === null ? textureTemplates[texture.id] : undefined;
 
@@ -255,12 +244,12 @@ function BuildObject(source) {
 	const { id, position, rotation, scale, pivot, mode, collisionShape, dimensions, primitiveOptions } = source;
 	const { sticky, nullable, particle } = source;
 	const shape     = source.shape.toLowerCase();
-	const transform = { position, rotation, scale, pivot };
+	const transform = { position, rotation, scale, pivot }, meta = { sticky, mode, nullable, particle };
 	const sprite    = shape === "plane" ? primitiveOptions.sprite : null;
 
 	// Set the fields every mesh carries. Each mode adds its own below.
 	const mesh = {
-		id, meta: { sticky, mode, nullable, particle }, transform, dimensions,
+		id, meta, transform, dimensions,
 		display    : { transform, color: null, aabb: null },
 		physics    : null,
 		performance: { rendering: true },
@@ -271,7 +260,7 @@ function BuildObject(source) {
 		let geometry = null;
 		if (collisionShape === "triangle-soup") {
 			geometry                     = BuildGeometry(shape, dimensions, primitiveOptions);
-			mesh.performance.localBounds = computeBounds(geometry.positions);
+			mesh.performance.localBounds = computeLocalBounds(geometry.positions);
 			mesh.display.aabb            = computeWorldAabb(geometry.positions, transform);
 		}
 		else {
@@ -280,17 +269,17 @@ function BuildObject(source) {
 		}
 		mesh.physics         = computePhysics({ ...mesh, geometry }, collisionShape);
 		mesh.meta.centerline = geometry === null ? null : computeCenterLine(shape, geometry, transform);
-		return { mesh };
+		return mesh;
 	}
 
 	if (mode === "void") {
 		const geometry = BuildGeometry(shape, dimensions, primitiveOptions);
 		mesh.geometry                = { positions: geometry.positions, indices: geometry.indices, indexCount: geometry.indices.length };
-		mesh.performance.localBounds = computeBounds(geometry.positions);
+		mesh.performance.localBounds = computeLocalBounds(geometry.positions);
 		mesh.display.aabb            = computeWorldAabb(geometry.positions, transform);
 		mesh.physics         = computePhysics(mesh, collisionShape);
 		mesh.meta.centerline = computeCenterLine(shape, geometry, transform);
-		return { mesh };
+		return mesh;
 	}
 
 	const texture     = source.texture.base;
@@ -309,7 +298,7 @@ function BuildObject(source) {
 	// Use the shared part geometry NewEntity passes in, or build it.
 	let geometry = null;
 	if (source.role === "entity-part") {
-		const geometryTemplate = source.geometry ?? buildEntityPartGeometryTemplate(shape, dimensions, primitiveOptions, texture, sprite);
+		const geometryTemplate = source.geometry ?? buildPartGeometry(shape, dimensions, primitiveOptions, texture, sprite);
 		mesh.geometry                = geometryTemplate;
 		mesh.performance.localBounds = computeMeshBounds(geometryTemplate.positions, dimensions, sprite);
 
@@ -330,13 +319,13 @@ function BuildObject(source) {
 	}
 
 	// Leave entity parts without collision bounds. Their entity builds its own.
-	mesh.display.aabb = computeMeshWorldAabb(mesh, false);
+	mesh.display.aabb = computeMeshAabb(mesh, false);
 	if (source.role !== "entity-part") mesh.physics = computePhysics(mesh, collisionShape);
 
 	InitializeDecalDisplay(mesh.detail.texture.custom, dimensions);
 
 	// Entity parts skip UV work, they already have their own. Sprites skip as their images must not tile.
-	if (source.role === "entity-part" || sprite !== null) return { mesh };
+	if (source.role === "entity-part" || sprite !== null) return mesh;
 
 	// Bake noise per face on terrain, obstacles and water.
 	const textureBlueprint = textureTemplates[texture.id];
@@ -345,7 +334,7 @@ function BuildObject(source) {
 		textureBlueprint.pattern === "noise" && 
 		!geometry.uvs && geometry.faceGroups.every(g => g.indexStart !== undefined)
 	) {
-		const { uvs: normalizedUvs, faceSpans } = GenerateFaceProjectedUvs(geometry.positions, geometry.faceGroups, true);
+		const { uvs: normalizedUvs, faceSpans } = GenerateFaceUVs(geometry.positions, geometry.faceGroups, true);
 		mesh.geometry.uvs = normalizedUvs;
 
 		mesh.detail.texture.base.faceNoiseGroups = BuildFaceTextureData(
@@ -354,7 +343,7 @@ function BuildObject(source) {
 			geometry.faceGroups, faceSpans, source.textureScale, 
 			BuildNoiseAnimationOptions(textureBlueprint, texture)
 		);
-		return { mesh };
+		return mesh;
 	}
 
 	// Repeat frequency patterns based on their density. Scatter and material-only parts have no pattern.
@@ -364,13 +353,13 @@ function BuildObject(source) {
 		for (let i = 0; i < mesh.geometry.uvs.length; i++) mesh.geometry.uvs[i] *= uvScale;
 	}
 
-	return { mesh };
+	return mesh;
 }
 
 // Refit a moved mesh's display box and collision bounds. 
 // Note: A rough refit only places its local box.
-function UpdateObjectWorldAabb(mesh, rough) {
-	mesh.display.aabb = computeMeshWorldAabb(mesh, rough);
+function UpdateAabb(mesh, rough) {
+	mesh.display.aabb = computeMeshAabb(mesh, rough);
 	if (mesh.physics !== null) {
 		const detailedBounds = mesh.physics.collision.detailedBounds;
 		mesh.physics = computePhysics(mesh, detailedBounds === null ? "none" : detailedBounds.type);
@@ -378,4 +367,4 @@ function UpdateObjectWorldAabb(mesh, rough) {
 	return mesh.display.aabb;
 }
 
-export { BuildObject, UpdateObjectWorldAabb, GenerateUVs, GenerateFaceProjectedUvs };
+export { BuildObject, UpdateAabb, GenerateUVs, GenerateFaceUVs };

@@ -3,7 +3,6 @@
 // Used by Level.js to pass on collectible triggers
 // Uses player/Master.js and/or UI.js to engage Collectible Effects
 
-import { CONFIG } from "../../core/config.js";
 import { Log, SendEvent } from "../../core/meta.js";
 import { CloneVector3 } from "../../math/Vector3.js";
 import { AabbOverlap } from "../../math/Collision.js";
@@ -24,17 +23,15 @@ function HandleCollectiblePickups(playerState, sceneGraph) {
 		Log("ENGINE", `Collectible "${entity.id}" picked up. Total: ${playerState.collectibles}`, "log", "Level");
 
 		// Remove from scene.
-		if (entity.customEvents.despawn && CONFIG.CustomEvents.Entities.Despawn) {
-			SendEvent("ENTITY_DESPAWN", {
-				id      : entity.id,
-				type    : entity.type,
-				position: CloneVector3(entity.transform.position),
-				velocity: CloneVector3(entity.velocity),
-			});
-		}
+		if (entity.customEvents.Lifetime.includes("despawn")) SendEvent("ENTITY_LIFETIME", {
+			type      : "despawn",
+			label     : "collect",
+			objectType: entity.type,
+			id        : entity.id,
+			position  : CloneVector3(entity.transform.position),
+			velocity  : CloneVector3(entity.velocity),
+		});
 		sceneGraph.entities.splice(i, 1);
-
-		SendEvent("COLLECTIBLE_PICKED_UP", { id: entity.id, total: playerState.collectibles });
 	}
 }
 

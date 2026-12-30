@@ -32,7 +32,7 @@ class Unit {
 			}
 			return converted;
 		}
-		return this.value;
+		return replace === true ? this : this.value;
 	}
 
 	toDegrees(replace = false) {
@@ -45,7 +45,7 @@ class Unit {
 			}
 			return converted;
 		}
-		return this.value;
+		return replace === true ? this : this.value;
 	}
 
 	toCNU(replace = false) {
@@ -58,7 +58,7 @@ class Unit {
 			}
 			return converted;
 		}
-		return this.value;
+		return replace === true ? this : this.value;
 	}
 
 	toWorldUnit(replace = false) {
@@ -71,7 +71,7 @@ class Unit {
 			}
 			return converted;
 		}
-		return this.value;
+		return replace === true ? this : this.value;
 	}
 }
 
