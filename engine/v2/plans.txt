@@ -1,7 +1,13 @@
 - Collision System Rework: Face-based Collision (explorative)
-- Custom Model Import Support
+- Modeling:
+  - Custom Model Import Support
+  - Rig Animation Support
+  - Vector points. Like vector images but 3D
+    - Drag / Edit Vector3 coordinates of points.
+    - Curvature is a 0-1 setting per face between points, together with a Complexity slider.
+    - A "Length" setting
 - Rig Animation Support
-- Procedural Terrain Support
+- Procedural Terrain Support (based on heightmap/data)
 - New object shapes
 - True liquid objects like water, rather than just a simple water-level
 - Great Semantic Refactor:
@@ -57,6 +63,7 @@
 - Establish a CONFIG.Private and CONFIG.Public for more clarity between the two.
 - Support GLB models.
 - Consider Displacement Maps for better underwater.
+- Jiggle Physics & Ragdoll Physics
 
 
 IMPORTANT:
