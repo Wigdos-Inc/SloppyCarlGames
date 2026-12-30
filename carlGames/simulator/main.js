@@ -16,8 +16,8 @@ window.load = Load;
 // Custom JSON lives for the tab session only; engine definitions are never copied.
 
 const sessionKey = "SIMULATOR_SESSION";
-const session = ENGINE.Meta.Session.Read(sessionKey) ?? { lastId: null, lastMode: null, custom: [] };
-const saveSession = () => ENGINE.Meta.Session.Write(sessionKey, session);
+const session = ENGINE.Meta.Storage.Session.get(sessionKey) ?? { lastId: null, lastMode: null, custom: [] };
+const saveSession = () => ENGINE.Meta.Storage.Session.set(sessionKey, session);
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 // Imported files persist across sessions until Clear Cache.
