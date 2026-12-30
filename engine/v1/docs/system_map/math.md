@@ -24,7 +24,7 @@ Pure, stateless math utilities available to any engine module without restrictio
 - `Geometry.js` — Shape and box geometry.
   - **Triangles:** `TriangleNormal` (zero when degenerate), `TriangleArea`, `TriangleCentroid`, `TriangleAabb`.
   - **Mesh triangles.** `MeshTriangles(positions, indices, matrix)` places each corner once and shares it between triangles.
-  - **Boxes:** `AabbCenter`, `AabbHalfExtents`, `PointsAabb` (the shared min/max fold), `BoxCorners(box)` (8 corners, x fastest, then y, then z).
+  - **Boxes:** `AabbCenter`, `AabbHalfExtents`, `PointsAabb` (the shared min/max fold), `BoxCorners(box)` (8 corners, x fastest, then y, then z), `AabbPlaneSpan(aabb, point, normal)` (the `{ min, max }` signed distance of a box to a plane).
   - **Colliders from boxes:** `SphereFromAabb(aabb, inscribed)`, `CapsuleFromAabb`, `ObbFromAabb`, `OffsetDetailedBounds(bounds, offset)`.
   - **Cutting and closest points:** `SplitPolygonByPlane(polygon, normal, offset)` returns `[front, back]`, or `null` when the plane doesn't cut. `ClosestPointOnSegment`, `ClosestPointOnTriangle`.
   - **Linked groups:** `MakeRoots`, `FindRoot`, `JoinRoots`, a union-find used by `builder/subProcesses/Chunks.js` and `Loops.js`.
@@ -43,9 +43,9 @@ Pure, stateless math utilities available to any engine module without restrictio
   - **Swept and ray tests.** `SweptAABB` and `SweptSphereBounds`, plus the ray tests above. The sphere, OBB, capsule and triangle-soup ray tests are private.
 
   **Ray-hit contract.** Every ray-hit result carries `{ hit, t, normal, inside }`. `inside` marks an exit hit, where the ray began within the volume. Triangles always report `false`.
-- `Forces.js` — Pure force math: `ComputeGravity`, `ComputeResistance`, `ComputeBuoyancy`, `ComputeDeceleration`, `ComputeStepVelocity`, `ComputeSubmergence`.
+- `Forces.js` — Pure force math: `ComputeGravity`, `ComputeResistance`, `ComputeBuoyancy`, `ComputeDeceleration`, `ComputeFrameVelocity`, `ComputeSubmergence`.
   - It operates on numeric inputs plus `CONFIG.Physics` constants, with no entity state. Water levels are plain CNU numbers or null.
-  - `ComputeStepVelocity.scalar(v, forces, dt, vertical)` applies whichever of gravity, buoyancy and resistance `forces` carries. A stage that's disabled in config is warn-logged instead. Optional floatiness smoothing follows.
+  - `ComputeFrameVelocity.scalar(v, forces, dt, vertical)` applies whichever of gravity, buoyancy and resistance `forces` carries. A stage that's disabled in config is warn-logged instead. Optional floatiness smoothing follows.
 - `Curves.js` — Curve and frame utilities backing the node-chain `tube` primitive.
   - `ApplyEasing(name, t)` resolves `linear`, `easeIn`, `easeOut` or `easeInOut`.
   - `SampleConnectorCenterline(startCenter, forward, endCenter, backward, smoothness, segments)` returns `segments + 1` centerline points spanning one tube connector: a cubic Bézier with forward-aligned handles, blended against a hard-corner hairpin by `smoothness`.

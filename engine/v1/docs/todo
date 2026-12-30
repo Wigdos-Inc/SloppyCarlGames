@@ -135,7 +135,7 @@ Version Goals:
       - Center the pyramid: its base sits at y=0, so the bottom-center lift floats it by half its height. Carl has pyramid-hosted decals, so check him after. [DONE]
   5. FrameRate Coercion [DONE]
   6. Todo Performance Enhancements [DONE]
-- 0.35 Occlusion Culling & CPU Optimizations [PATCHING]
+- 0.35 Occlusion Culling & CPU Optimizations [FINISHED]
     - Built: blocker culling in Render.js hideOccluded, helpers in math/Collision.js, occluder records from NewTerrain.js. ARGUS: 0 false hides on lvl2, stress grid, LSM. Scope: docs/scoping/render/culling-scope.md §4.5.
   1. Crash Fixes [DONE]
   2/3/4. orbitCam Rework & Code Cleanup 10 & Rule Enforcement 14 [DONE]
@@ -169,7 +169,7 @@ Version Goals:
     - Field references: a field points to another part of the file by path string instead of repeating it. Covers the bulk of the copies.
     - Composed schemas: normalizePayloadSchema takes an array of extra schema keys (replaces the single extraKey). Covers shared field sets between roots (levelObject/objectTemplateShared, levelPart/scatterTemplatePart, levelEntityBlueprint/entityTemplate, generatedTexture/decalTexture).
     - validate.js reads the same schemas and must resolve both the same way.
-  11. New Camera Modes:
+- 0.36: New Camera Modes [CURRENT]
     - fixedCam: Camera is locked to a certain height and distance and cannot be controlled. Rotation is locked.
       - Movement axes can be locked.
       - Follows the player through movement.
@@ -181,7 +181,9 @@ Version Goals:
       - Interpolates between authored points.
       - Turns can be smoothed.
       - Cutscene addon. It's no longer player-dependent and moves based on authored timing.
-- 0.36: Workers (Multi-Threading) [PENDING]
+  1. Bug Fixing
+    - 
+- 0.37: Workers (Multi-Threading) [PENDING]
   - Needs a full scoping pass.
   - Consider a coordinator/state manager. If small, an exported "Workforce" object in meta.js acting as the state manager could work quite well. It'd check if workers are available and assign them.
   - Candidates for Worker Tasks:
@@ -189,7 +191,7 @@ Version Goals:
       - Could contain runtime noise-rebaking. Candidate for permanent worker slot.
     - Entity Pathfinding (0.38). Candidate for a permanent worker slot (cannot be assigned to other tasks).
     - think of more candidates just in case...
-- 0.37: Primitive Expansion [PENDING]
+- 0.38: Primitive Expansion [PENDING]
   - Options:
     - "rounding" & "complexity" to Cubes
     - "domeRatio" to Spheres
@@ -238,7 +240,7 @@ Version Goals:
     - Proper slope handling: replace noiseScale/slopeMax (a sine stripe test that never fires for any engine type) with a limit based on the normal of the face scatter grows on.
     - Face handling: let scatter attach to a chosen face of its host. Today it only grows on the host's top.
     - Delete heightMin/heightMax. They're absolute world heights the engine shouldn't define, and a level outside -100..999 silently gets no scatter.
-- 0.38: Entity AI [PENDING]
+- 0.39: Entity AI [PENDING]
   - Blueprint movement fields chase, jump, jumpOnSight, disappear and aggroRange validate but do nothing; devs read them as the AI API.
   - Entity collisionOverride.physics accepts "triangle-soup", but buildBoundsForShape (NewEntity.js) has no case for it, so such an entity silently gets no physics bounds and never collides.
   - Make SimRadius a calculation rather than authorable.
@@ -250,7 +252,7 @@ Version Goals:
   2. Add optional Swimming & Flying states. [PENDING]
   3. Add player/characters.json animation authoring support. [PENDING]
   x. Bug fixes.
-- 0.39: Additional Control Schemes [PENDING]
+- 0.40: Additional Control Schemes [PENDING]
   - Controller Support.
   - Custom control bindings.
     - Add gameplay controls bindings to API_CONFIG so games don't have to run custom event listeners (they still can if they want).
@@ -261,21 +263,21 @@ Version Goals:
       - The Simulator has a hardcoded controls scheme.
   - Input magnitude is ignored: Movement normalizes the direction, so forward: 0.5 is full speed. Analog sticks need it.
   - No invert-Y option.
-- 0.40: Combat Expansion [PENDING]
+- 0.41: Combat Expansion [PENDING]
   - Player hp is a stale 3 nothing reads; damage is ring rules only. Games build hearts/HP/i-frames themselves.
   - One enemy hit soft-locks the player: Stunned and invulnerable are set, but nothing counts the timer down or leaves Stunned before respawn.
   x. Bug fixes.
-- 0.41: Collectible Rework [PENDING]
+- 0.42: Collectible Rework [PENDING]
   1. Bug fixes. [PENDING]
   2. Increase game-side control in sub-systems. [PENDING]
   3. Load Screen functionality. [PENDING]
-- 0.42: Abilities Support: [PENDING]
+- 0.43: Abilities Support: [PENDING]
   - Standard simple abilities.
   - Player.Input.boost is read by nothing, and nothing sets playerState.boost.active. LSM wrote GetState().boost directly for sprint.
   - Custom ability handlers/events.
-- 0.43: Moving Terrain & Obstacles. [PENDING]
+- 0.44: Moving Terrain & Obstacles. [PENDING]
   - Moving terrain gets no occlusion blocker pieces (static-only blocking is permanent); it can still be hidden.
-- 0.44: DEFERRED Backlog Cleanup
+- 0.45: DEFERRED Backlog Cleanup
   1. ApplyLevelUI [PENDING]
     - ApplyMenuUI becomes strictly non-level menus that replace each other.
     - ApplyLevelUI layers in-level UI (HUDs, inventories, pause menus, tooltips) on top of each other, optionally pausing gameplay while open. Shares most logic with ApplyMenuUI.
@@ -287,16 +289,16 @@ Version Goals:
       - loop: array of tracks played one after another after start, looping forever.
       - shuffle: picks loop tracks at random; the same track never plays twice in a row unless loop holds only one.
     - Complaint: level music was validated and normalized but never played; testGame plays it itself after CreateLevel, and nothing pauses it with the level.
-- 0.45: Lighting & Shadows. [PENDING]
-- 0.46: Add entity (player, npcs, bosses) accessories support. [PENDING]
+- 0.46: Lighting & Shadows. [PENDING]
+- 0.47: Add entity (player, npcs, bosses) accessories support. [PENDING]
   - Pre-built, but not rendered (or zero-scaled).
   - Accessories can be toggled individually through the API.
-- 0.47: Populate Templates, Scatter & Textures. [PENDING]
-- 0.48: Engine Cutscenes [PENDING]
+- 0.48: Populate Templates, Scatter & Textures. [PENDING]
+- 0.49: Engine Cutscenes [PENDING]
   1. Add credits builder. [PENDING]
   2. Add dialogue system. [PENDING]
     - Both vocal and text-boxes.
-- 0.49: Add testGame boss level. [PENDING]
+- 0.50: Add testGame boss level. [PENDING]
   1. Full optimization sweep. [PENDING]
   x. Debug & finish testGame level 2.
   x. Debugging.
@@ -325,3 +327,4 @@ Version Goals:
 - 1.2: Build levels progressively rather than at once. [PENDING]
   - Build a level chunk only when its within simDistance*2.
 - 1.3: Mobile & Controller Support. [PENDING]
+- 1.4: Make the engine a JS Package so updates don't break games, and so it can initialize without needing the URL to Bootup.js

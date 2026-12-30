@@ -42,9 +42,9 @@ When a game needs to command or query the engine, it calls functions on the **EN
 // Game side
 const ENGINE = await initialize();
 
-ENGINE.Level.CreateLevel(levelPayload);
-ENGINE.Audio.PlayMusic("theme.mp3");
-ENGINE.UI.ApplyMenuUI(menuPayload);
+ENGINE.Level.Build(levelPayload);
+ENGINE.Audio.Music.Play("theme", "theme.mp3");
+ENGINE.UI.ApplyScreen.Menu(menuPayload);
 const playerState = ENGINE.Level.Player.GetState();
 ```
 

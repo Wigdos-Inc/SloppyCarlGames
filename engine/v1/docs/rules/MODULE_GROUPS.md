@@ -99,9 +99,9 @@ All logic for building anything visuals-related.
 
 The level camera.
 
-- **Called by**: Handlers — `handlers/game/Level.js` and `Simulator.js` drive it each frame, `handlers/Controls.js` routes camera input to it. `core/ini.js` exposes `GetCameraPosition`.
+- **Called by**: Handlers — `handlers/game/Level.js` and `Simulator.js` drive it each frame, `handlers/Controls.js` routes camera input to it. `core/ini.js` exposes `Master.js`'s `CameraAPI` as `ENGINE.Level.Camera`.
 - **Managed by**: `Master.js` — picks the active mode from the level's camera set each frame, then places it.
-- **Contains**: Situation detection (loops, slopes, speed), camera sets and modes (`Sets.js`, `Sets.json`, `Modes.js`), camera triggers, obstruction, and the `modeData` that tells Movement how input executes.
+- **Contains**: Situation detection (loops, slopes, speed), camera sets and modes (`Sets.js`, `sets.json`, `Modes.js`), camera triggers, blocker detection, and the `modeData` that tells Movement how input executes.
 - **Calls into**: `physics/`, `player/`, `math/`, `core/`.
 - **Does not**: Import handlers, manage its own update loop, or move the player. Movement reads its output through an argument; nothing in `player/` or `physics/` imports `camera/`.
 
@@ -131,7 +131,7 @@ Modules within the same tier may import from each other freely. The one-directio
 - `core/normalize.js` may import static template JSON from `builder/templates/` strictly for payload canonicalization at the boundary.
 - This exception applies only to normalization-time lookups of allowed IDs/defaults.
 - `core/normalize.js` must not call builder runtime functions or depend on builder execution flow.
-- This exception does not apply to any other `core/` module, with one exception: `core/validate.js` and `core/normalize.js` may both import the static `camera/Sets.json` catalogue to check `level.camera` and camera triggers. The same limits apply: lookups of allowed names only, never camera runtime functions.
+- This exception does not apply to any other `core/` module, with one exception: `core/validate.js` and `core/normalize.js` may both import the static `camera/sets.json` catalogue to check `level.camera` and camera triggers. The same limits apply: lookups of allowed names only, never camera runtime functions.
 
 ### Restricted Consumer: `core/normalize.js`
 

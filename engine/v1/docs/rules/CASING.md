@@ -80,7 +80,7 @@ This applies to:
 ```js
 // Correct
 export const CNU_SCALE = 1;
-export const SESSION_KEYS = { Logs: "ENGINE_LOGS", Cache: "ENGINE_CACHE" };
+export const STORAGE = { Keys: { Cache: "ENGINE_CACHE" } };
 
 // Incorrect
 export const cnuScale = 1;       // lowerCamelCase is for non-exported
@@ -103,5 +103,5 @@ export const CnuScale = 1;       // UpperCamelCase is for non-constant exports
 
 - **Acronyms in UpperCamelCase**: Treat acronyms as words. `CNU` stays `CNU` as a standalone term, but in compound names follow natural reading: `ValidateUIPayload`.
 - **Non-exported constants**: Use `lowerCamelCase`, not `FULL_CAPS`. The `FULL_CAPS` convention only applies to exported constants.
-- **Object properties**: Follow the convention of their containing scope. Properties on exported objects follow `UpperCamelCase` if they represent public API surface (e.g. `ENGINE.Level.CreateLevel`), `lowerCamelCase` for internal data.
-- **Properties on exported FULL_CAPS objects**: Properties on exported constant objects (e.g. `SESSION_KEYS.Logs`, `CONFIG.Debug.All`) intentionally use `UpperCamelCase` for readability. This is a known inconsistency relative to class instance methods and is kept deliberately. Do not conflate the two conventions.
+- **Object properties**: Follow the convention of their containing scope. Properties on exported objects follow `UpperCamelCase` if they represent public API surface (e.g. `ENGINE.Level.Build`), `lowerCamelCase` for internal data.
+- **Properties on exported FULL_CAPS objects**: Properties on exported constant objects (e.g. `STORAGE.Keys.Cache`, `CONFIG.Debug.All`) intentionally use `UpperCamelCase` for readability. This is a known inconsistency relative to class instance methods and is kept deliberately. Do not conflate the two conventions.

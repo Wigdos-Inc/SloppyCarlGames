@@ -22,7 +22,8 @@ Owns all player state, movement logic and model assembly. `Master.js` is the cen
   **Initialization and actions.**
   - `InitializePlayer(payload, sceneGraph)` builds the model against `sceneGraph.surfaces.spawn`. The built entity's `facing` comes from `rootTransform.rotation`, which is how a level sets spawn facing.
   - `UpdatePlayer(deltaSeconds, modeData)` passes the camera's `modeData` to `UpdateMovement`.
-  - `SetPlayerAction(action)` is the sole write path for `playerState.action`. It logs the transition and, when opted in, fires `PLAYER_ACTION_CHANGE { id, type, position, velocity, lastAction, action }`.
+  - `SetPlayerAction(action)` is the sole write path for `playerState.action`. It logs the transition and sends `PLAYER_STATE { type: "movement", label: <action>, objectType, id, position, velocity, lastAction, action }` when `customEvents.State` includes `"movement"`.
+  - `TriggerPlayerDeath` sends `PLAYER_LIFETIME { type: "despawn", label: "death", objectType, id }` when `customEvents.Lifetime` includes `"despawn"`, then respawns the player 200 ms later.
 
   **Jump input is latched at event time.** `playerInputFlags.jump` is a getter/setter over module-level `jumpHeld`/`jumpPressed`. A false→true write sets `jumpPressed`, so a tap that starts and ends between two fixed steps still registers. `ConsumeJumpPress()` reads and clears the latch, and `Movement.js` is its sole caller.
 
@@ -44,7 +45,7 @@ Owns all player state, movement logic and model assembly. `Master.js` is the cen
     - `advanceCarriedForward` transports `carriedForward` from `lastUp` to the current up, applies the camera yaw delta and re-projects onto the surface.
     - It reseeds from the camera on a press, a grounding change, when upright, on a half-turn flip of up, on a pending remap, or when the heading collapses.
     - After a `loopLock`, held keys keep their meaning until they change (`remapPending`).
-  - **`"free"`** (chaseCam/sideCam). Live camera-relative input.
+  - **`"free"`** (chaseCam, sideCam, fixedCam, staticCam, trackCam, manual). Input relative to the basis the camera hands over.
   - **`"loopLock"`** (sideCam's `loopControls` addon). Travel is locked at a held angle to `modeData.axis`.
     - A/D is speed: it accelerates with the travel and brakes against it without reversing.
     - W/S steers.
@@ -67,10 +68,10 @@ Owns all player state, movement logic and model assembly. `Master.js` is the cen
   **Jump.** Jumps go through two timed windows on `movement.jump.window`, both floored at 0.
   - **Windows.** A consumed press arms `buffer` for `GROUNDING.JumpBufferMs`. Leaving the ground (`inputFrame.wasGrounded && !grounded`) outside `noCoyoteActions` arms `coyote` for `GROUNDING.CoyoteMs`.
   - **Launch speed.** `solveJumpSpeed` bisects a simulated jump for the speed that reaches `jumpHeight` in the medium. It's cached per height, medium and floatiness, and halved on a slide.
-  - **Takeoff.** The jump launches along the surface normal and sets `physics.launched`. It records `jump.startY`/`apexY`, stores the takeoff position in `jump.distance` and starts `airTime`, then sends `PLAYER_JUMP_START { id, type, position, velocity, startY }`.
+  - **Takeoff.** The jump launches along the surface normal and sets `physics.launched`. It records `jump.startY`/`apexY`, stores the takeoff position in `jump.distance` and starts `airTime`, then sends the `jumpStart` event with `startY`.
   - **In the air.** Each airborne frame adds to `airTime` and tracks `apexY`.
-  - **Ending.** A running jump ends on any surface contact. `EndJump(playerState)` turns `distance` into the absolute per-axis takeoff-to-landing difference and sends `PLAYER_JUMP_END { id, type, position, velocity, startY, apexY, endY, distance, airTime }`.
-  - **Gating.** Both events are gated by `customEvents.jump` and `CONFIG.CustomEvents.Entities.Jump`.
+  - **Ending.** A running jump ends on any surface contact. `EndJump(playerState)` turns `distance` into the absolute per-axis takeoff-to-landing difference and sends the `jumpEnd` event with `startY`, `apexY`, `endY`, `distance` and `airTime`.
+  - **Events.** Both are `PLAYER_STATE` events of type `"movement"`, labelled `jumpStart` and `jumpEnd`, and need `"movement"` in `customEvents.State`.
 
   **Facing.** `turnFacingToward` rate-limits `facing` toward the surface-tangential velocity direction at `character.meta.momentumTurnRate`. Nothing here writes `transform.rotation`: `facing` is the heading, and `physics/Correction.js` solves the rotation from it.
 - `Model.js` — Player entity assembler. Exports `BuildPlayerModel`.
@@ -84,7 +85,7 @@ Owns all player state, movement logic and model assembly. `Master.js` is the cen
   - **Decals.** Image decals of `player/characters.json` load at boot in `builder/templates/Instance.js`. `Model.js` loads and instances nothing itself.
 - `Abilities.js` — Comment-only stub.
 - `Animation.js` — Empty file.
-- `characters.json` — Character presets, one per playable character (`chara`, `chara_prop`, `carl`, `jeff`).
+- `characters.json` — Character presets, one per playable character (`chara`, `chara_prop`, `carl`, `jeff`, `shelldon`).
   - Each entry supplies `model.parts` (the standard entity part shape, including `tube` parts), a `collisionOverride`, `physics` stage flags and `meta`.
   - It is engine-authored, pre-compliant data that bypasses `core/normalize.js`. Raw values are Unit-instanced once at boot by `builder/templates/Instance.js`.
   - `handlers/game/Simulator.js` caches every entry as `player.<id>` for preview.
@@ -93,7 +94,7 @@ Owns all player state, movement logic and model assembly. `Master.js` is the cen
 **Called by:**
 - `handlers/game/Level.js` (`InitializePlayer`, `UpdatePlayer`, `ResolvePlayerState`, `GetPlayerState`).
 - `physics/Master.js` (`TriggerPlayerDeath` only; model sync goes through NewEntity).
-- `camera/` (`PlayerHeight`).
+- `camera/` (`PlayerHeight`, `GetPlayerInput`).
 - `handlers/game/Simulator.js` (`BuildPlayerModel`).
 
 **Calls into:** `builder/NewEntity.js` (`BuildEntity`, `NewInputFrame`, `UpdateEntityModel`); `math/` (Utilities, Vector3, Forces); `core/` (meta, config).

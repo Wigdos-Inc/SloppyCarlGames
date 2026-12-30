@@ -33,7 +33,7 @@ Constructs all visual and structural scene data: 3D WebGL meshes, entity models,
   - `effects`, `cameraConfig`, `playerConfig`, `meta`.
   - `visualResources: { textureRegistry }`, which is the build's face texture store.
 
-  **Debug bounds.** NewLevel owns the debug-bounds collection. `pushVoid` emits a void's volume, its lining floor and wall soups, and its open faces as separately coloured records (`Void`/`VoidWall`/`VoidOpenFace`) that share the one `Void` toggle. Entities without `fitsParts` refit their part boxes when debug boxes refresh.
+  **Debug bounds.** NewLevel owns the debug-bounds collection. `pushVoid` emits a void's volume, its lining floor and wall soups, and its open faces as separately coloured records (`Void`/`VoidWall`/`VoidOpenFace`) that share the one `Void` toggle. `debugFlag(entity)` names an entity's flag: `Player`, `Boss`, `Particle` or `Entity`. Entities without `fitsParts` refit their part boxes when debug boxes refresh.
 - `NewPrimitive.js` — Primitive shape construction.
   - **Export.** Its only export is `BuildGeometry(shape, size, primitiveOptions)`, called by NewObject and NewScatter. Complexity is read from `primitiveOptions.complexity` on cylinder, sphere, cone, capsule, tube, torus and ramp-complex. The complexity resolvers are `resolveCylinderSegments` 8/12/16 and `resolveSphereResolution` with 7/13/19 stacks.
   - **Planes.** A plane is an upright x-by-y quad facing +Z. `crossed: true` builds two quads at ±45° around the height.
@@ -48,7 +48,7 @@ Constructs all visual and structural scene data: 3D WebGL meshes, entity models,
     - It returns the tube's centerline as `geometry.centerline`.
   - **Ramps carry no angle.** `resolveRampShape(size)` derives the incline from `dimensions.y` and `.z`. `ramp-complex` takes a 0–1 `depth` that curves its top along a quadratic Bézier.
   - The decal surface map in `handlers/Render.js` (`DecalSurfaceUv`) assumes the analytic shapes of `buildSphere`/`buildCylinder`/`buildCapsule`, which must stay in sync if either changes.
-- `NewObject.js` — Mesh builder over NewPrimitive's geometry. Exports `BuildObject`, `UpdateObjectWorldAabb`, `GenerateUVs` and `GenerateFaceProjectedUvs`. `BuildObject(source)` returns `{ mesh }`.
+- `NewObject.js` — Mesh builder over NewPrimitive's geometry. Exports `BuildObject`, `UpdateAabb`, `GenerateUVs` and `GenerateFaceUVs`. `BuildObject(source)` returns the mesh.
   - **Base mesh:** `{ id, meta: { sticky, mode, nullable, particle }, transform, dimensions, display: { transform, color: null, aabb }, physics, performance: { rendering: true, localBounds } }`.
     - `meta.centerline` is a tube's world centerline, else `null`.
     - Obstacle parts add `meta.group`, and trigger volumes add `meta.trigger`.
@@ -58,10 +58,10 @@ Constructs all visual and structural scene data: 3D WebGL meshes, entity models,
     - **Void** meshes carry `geometry { positions, indices, indexCount }` and no texture.
     - **Default** meshes add `primitive`, `role`, `geometry`, `performance.renderMatrixCache` and `detail: { scatter, texture: { base, custom }, primitiveOptions }`.
   - **Texture record.** `texture.base` is `{ templateID, ...the authored look fields, registryID, faceNoiseGroups }`. `faceNoiseGroups` is `null` unless the mesh is textured per face. An image sprite's `base` is `{ registryID, faceNoiseGroups }` only. Decals live in `texture.custom`. Sprite options live in `detail.primitiveOptions.sprite` on planes.
-  - **Entity parts** (role `"entity-part"`) use the geometry NewEntity passes in (`source.geometry`), or build a frozen template through `buildEntityPartGeometryTemplate`. Triplanar entity parts set `display.textureScale` per mesh.
+  - **Entity parts** (role `"entity-part"`) use the geometry NewEntity passes in (`source.geometry`), or build a frozen template through `buildPartGeometry`. Triplanar entity parts set `display.textureScale` per mesh.
 - `NewEntity.js` — Generic entity builder, shared by non-player entities, particle groups and the player.
   - **Exports:** `NewInputFrame`, `BuildEntity`, `ClearPartGeometry`, `GetFaceCenterOffset`, `UpdateEntityModel`, `ResetEntityToDefaultPose` and `ComposeTransform`.
-  - **`BuildEntity(definition, surfaceMap, textureScale, faceTextureStore)`** resolves the definition through `ResolveEntitySource`, builds the model and colliders, and returns `{ entity }`.
+  - **`BuildEntity(definition, surfaceMap, textureScale, faceTextureStore)`** resolves the definition through `ResolveEntitySource`, builds the model and colliders, and returns the entity.
 
   **Part geometry cache.** A module-level `partGeometry` Map holds part geometry, keyed `"<blueprint>::<part>"`.
   - `buildPart` passes a cached geometry to `BuildObject` and stores the result.
@@ -74,7 +74,7 @@ Constructs all visual and structural scene data: 3D WebGL meshes, entity models,
     - Contact: `grounded`, `launched`.
     - `slopes`: `{ gravityScale, staticFriction, isInLoop, isCoasting, gripDemand }`.
     - `correction`: `{ surfaceContact, surfaceNormal, alignedUp, referenceNormal, contactGrace }`.
-    - `lastFrame`: `{ position, rotation, collisionKey, groundSurfaceId, resting }`.
+    - `lastFrame`: `{ position, rotation, collisionKey, squeezed, groundSurfaceId, resting }`.
     - `collision`: `null` when no part collides, else `{ rest, simRadiusPadding, aabb, simRadiusAabb, physics, hurtbox, hitbox }`.
   - **Facing and input:** `action`, `modelTurnRate: { air, water }`, `facing` (the authored rotation applied to forward), and `inputFrame` from `NewInputFrame()`. The input frame holds the carried heading, the control hand-off state and the loop lock.
   - **Model and runtime:** `model`, `fullAabb`, `performance: { physics, rendering, animatedTexture, collision }`, `animations`, `particle` (`null` unless a particle group), `fitsParts`, `display: { showsThroughWalls, animationRuntime }` and `pathfinding`.
@@ -121,13 +121,13 @@ Constructs all visual and structural scene data: 3D WebGL meshes, entity models,
   **Compositing.** Elements are painted through `fillReplacing`, which takes a `replace` flag from `resolveReplace`.
   - That reads `compositeMode`: `"replace"`, `"overlay"`, or `null` meaning derive it from `secondary.a < 1`. It's a no-op for `radial`.
   - When set, the element is erased under `destination-out` before painting under `source-over`, so a translucent element replaces the pixel beneath it.
-  - Noise coverage is `1 − exp(−density × shapeFactor)`, so `speckSize` sets grain size only.
+  - Noise coverage is about `1 − exp(−density × CONFIG.Rendering.Texture.Noise.Density)` (up to 16000 specks), so `speckSize` sets grain size only.
   - Frequency patterns (`tiles`, `stripes`, `grid`) carry their frequency in UV tiling. Non-frequency patterns (`noise`, `radial`) bake `density` into the canvas.
 
   **Face textures and ids.**
   - Per-face textures (noise only, sized to the face's UV span) are content-addressed through `buildFaceTextureSignature`. `BuildFaceTextureData(store, ...)` returns the face groups.
   - `ResolveTextureBlueprint(textureBlueprint, textureDetail)` composes density and speckSize and applies shape and colour overrides.
-  - `ComputeGeneratedTextureID(baseTexture)` derives the registry id, with one segment per non-neutral override. Every field that changes the baked canvas must appear in it, because the registry is shared by id and last-writer-wins.
+  - `ComputeGeneratedTextureID(generatedTexture)` derives the registry id, with one segment per non-neutral override. Every field that changes the baked canvas must appear in it, because the registry is shared by id and last-writer-wins.
   - A colour object must never be interpolated into a signature string directly.
 
   **Resumable bakes.**
@@ -147,13 +147,13 @@ Constructs all visual and structural scene data: 3D WebGL meshes, entity models,
     - A flat part (height ≤ a tenth of its smaller side) becomes one horizontal sheet. Its `top` decals move to the front.
     - Every other part becomes a crossed pair that keeps its front and back decals.
     - `skipLow` types are skipped.
-  - **The batch** (`batchMap`, keyed `${primitiveKey}_${textureID}_${customSignature}`): `{ primitive, dimensions, primitiveOptions, primitiveKey, textureID, texture: { base, custom }, instances, instanceCount }`.
-    - `instances` is a list of 16-float model matrices, and `instanceCount` counts them as they're pushed.
+  - **The batch** (`batchMap`, keyed `${primitiveKey}_${textureID}_` plus `ComputeCustomTextureSignature` of its decals): `{ primitive, dimensions, primitiveOptions, primitiveKey, textureID, texture: { base, custom }, instances, hosts, instanceCount }`.
+    - `instances` is a list of 16-float model matrices, `hosts` lists the mesh each one stands on in the same order, and `instanceCount` counts them as they're pushed.
     - `cloneScatterDecal` clones decals field by field, so batching never mutates the template.
   - **Shared geometry.** `BuildScatterVisualResources` builds one geometry per `primitiveKey`. Placement into GPU buffers and ground-square cells happens once in `Render.js`'s `buildScatterInstanceBuffers`.
 - `NewParticles.js` — Particle group generator and the group lifetime classes.
   - **Exports:** `GenerateParticles`, `GeneratorPlacement`, `ParticleGeneratorRequests` and `PARTICLE_OVERRIDE_KEYS` (`count`, `spread`, `physics`, `color`, `velocity`, `duration`; `part` and `amount` are template-owned).
-  - **`GenerateParticles(request, textureScale, faceTextureStore)`** returns `{ groups }`.
+  - **`GenerateParticles(request, textureScale, faceTextureStore)`** returns the list of groups.
     - The density multiplier `PERFORMANCE_SCALING.Density.Particles[CONFIG.Performance.Particles]` scales `count`. `0` warns and builds nothing.
     - A request's first build opens `request.emitter = { mode, groups }`. Siblings share it through their request copies, so it counts every live group.
   - **Group sizing.**
@@ -161,7 +161,7 @@ Constructs all visual and structural scene data: 3D WebGL meshes, entity models,
     - Layout offsets are multiples of the part's size: hand-tuned for 1–5, golden-angle sphere for 6–10.
     - Each group draws one velocity inside the spread cone, so the number of distinct trajectories is the group count.
   - **The definition** built per group:
-    - `customEvents` has the 7 standard flags, all false. There's no `meta` or `attacks`.
+    - `customEvents` has the four standard categories, all empty: a group sends no entity events of its own, and its request's `customEvents` covers the end event. There's no `meta` or `attacks`.
     - `movement.physics` derives from the resolved `physics`. `"full"` gets gravity, resistance and collision; `"simple"` gets collision only; `"none"` gets nothing.
     - It spawns on a zero-origin surface.
   - **`GeneratorPlacement(generator, mesh, transform)`** returns a generator's offset from its carrier face, world position and carrier rotation.
@@ -189,7 +189,7 @@ Constructs all visual and structural scene data: 3D WebGL meshes, entity models,
   - Non-template sources pass through untouched.
   - **Template references** clone the boot-instanced template field by field and expand `repeat` parts (copy *i* offset by *i* steps, ids `${partId}-r${i}`). Then they merge overrides at the ref level and per authored part id, with null-sentinel precedence.
   - **Objects** take `destructible`/`hp` only for role `"obstacle"`.
-  - **Entities** take each `meta` field from the ref, or from the template where the ref leaves it null. They take `collisionOverride` and the root transform the same way, and `type` from the template.
+  - **Entities** take each `meta` field from the ref, or from the template where the ref leaves it null. They take `collisionOverride`, `customEvents` and the root transform the same way, and `type` from the template.
 - `NewVoid.js` — Void wall builder. Exports `BuildVoidWalls({ terrain, obstacles, voids }, textureScale)`, which cuts terrain voids into terrain and obstacle voids into obstacle parts, in place.
 
   **Pairing.** `pairVoids` pairs each void with the hosts it cuts.

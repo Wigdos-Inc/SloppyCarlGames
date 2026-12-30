@@ -90,11 +90,11 @@ Your code runs *after* `StartEngine()` returns. At that point `ENGINE` is availa
 
 ## Step 3 — Providing a Splash Payload
 
-*Keywords: splash, ProvideSplashScreenPayload, SPLASH_REQUEST, outputType, default, preset, custom, sloppycarl, wigdos, carlnet, presetId, sequence*
+*Keywords: splash, SubmitSplashScreens, SPLASH_REQUEST, outputType, default, preset, custom, sloppycarl, wigdos, carlnet, presetId, sequence*
 
 Before the user clicks anything, the engine asks your game what it wants displayed during the splash sequence. It does this by firing a `SPLASH_REQUEST` window event shortly after startup.
 
-Your game must answer by calling `ENGINE.Startup.ProvideSplashScreenPayload(payload)`.
+Your game must answer by calling `ENGINE.Startup.SubmitSplashScreens(payload)`.
 
 The simplest payload is `{ outputType: "default" }`, which plays the three built-in splash screens (Sloppy Carl Games → Wigdos Studios Inc → CarlNet Engine) in order.
 
@@ -110,7 +110,7 @@ import { StartEngine } from "./engine/v1/Bootup.js";
 StartEngine();
 
 // Provide the splash payload right away — no need to wait for an event.
-ENGINE.Startup.ProvideSplashScreenPayload({ outputType: "default" });
+ENGINE.Startup.SubmitSplashScreens({ outputType: "default" });
 ```
 
 ### Alternative: listen for the event
@@ -119,7 +119,7 @@ If you need to decide which splash screens to show based on runtime state, liste
 
 ```js
 window.addEventListener("SPLASH_REQUEST", () => {
-  ENGINE.Startup.ProvideSplashScreenPayload({ outputType: "default" });
+  ENGINE.Startup.SubmitSplashScreens({ outputType: "default" });
 });
 ```
 
@@ -136,7 +136,7 @@ Either approach works. The proactive call is simpler and avoids timing concerns.
 Example of a preset (just the engine logo):
 
 ```js
-ENGINE.Startup.ProvideSplashScreenPayload({
+ENGINE.Startup.SubmitSplashScreens({
   outputType: "preset",
   presetId: ["carlnet"],
 });
@@ -195,7 +195,7 @@ import { StartEngine } from "https://wigdos-inc.github.io/SloppyCarlGames/engine
 StartEngine();
 
 // 2. Tell the engine what splash screens to show.
-ENGINE.Startup.ProvideSplashScreenPayload({ outputType: "default" });
+ENGINE.Startup.SubmitSplashScreens({ outputType: "default" });
 
 // 3. When the startup sequence finishes, show your title screen.
 window.addEventListener("UI_REQUEST", (event) => {
@@ -215,8 +215,8 @@ The HTML for this is exactly what was shown in Step 1.
 
 Here is what happens from the moment the browser loads your page to the moment your main menu appears:
 
-1. **Module load** — The browser fetches and evaluates all ES modules, starting from `main.js`. `config.js` reads `localStorage` for any saved settings at this point.
-2. **`StartEngine()` called** — Browser environment check runs. Engine subsystems initialize. `ENGINE` is placed on `globalThis`.
+1. **Module load** — The browser fetches and evaluates all ES modules, starting from `main.js`.
+2. **`StartEngine()` called** — Browser environment check runs. Engine subsystems initialize, and saved config values are restored. `ENGINE` is placed on `globalThis`.
 3. **User-start overlay appears** — A black full-screen overlay with "Click or press any key to start game" is shown. `SPLASH_REQUEST` fires.
 4. **Your game provides a splash payload** — Either proactively (immediately after `StartEngine()`) or in response to `SPLASH_REQUEST`.
 5. **User clicks or presses a key** — The overlay clears and the splash sequence begins.
@@ -249,11 +249,11 @@ When `Splash` is `true`, `runSplashSequence` logs "Splash screen sequence skippe
 
 ## Skipping the Intro Cinematic
 
-*Keywords: skip intro, Skip.Intro, CONFIG.Debug.Skip.Intro, skipIntro, localStorage, settings, programmatic skip, player toggle, default behavior*
+*Keywords: skip intro, Skip.Intro, CONFIG.Debug.Skip.Intro, sessionStorage, settings, programmatic skip, player toggle, default behavior*
 
 The intro cinematic is controlled by `CONFIG.Debug.Skip.Intro`. When this is `true`, the engine never fires `INTRO_CINEMATIC_REQUEST` and never calls `PlayIntroCinematic`, so no video plays.
 
-**Default behavior** — In the engine's default config, `Skip.Intro` reads from `localStorage` under a `settings` key: `settings?.skipIntro ?? true`. This means if there is no saved settings object, intro is *skipped by default*. If the user has a `settings` object in localStorage (e.g. from a settings menu), `skipIntro` in that object controls it.
+**Default behavior** — `Skip.Intro` is `true` in the engine's config, so the intro is *skipped by default*. A game that has an intro sets it to `false`.
 
 **Programmatically** — You can set it directly after engine initialization:
 
@@ -266,7 +266,34 @@ ENGINE.Config.Debug.Skip.Intro = true;
 
 Because `runStartupSequence` reads `CONFIG.Debug.Skip.Intro` at the moment the user clicks to start, setting this flag any time before that click takes effect.
 
-**Via the settings menu pattern** — The testGame settings menu exposes a toggle that writes `skipIntro` to localStorage. On the next page load, `config.js` picks it up and sets `Skip.Intro` accordingly. This is how a player-facing "skip intro" toggle would work.
+**From a settings menu** — A toggle only has to write `ENGINE.Config.Debug.Skip.Intro`. The engine saves the value and restores it on the next page load. Everything under `Debug` is kept until the tab closes, so a game that wants to remember the choice for good has to store it itself.
+
+---
+
+## Saving Settings
+
+*Keywords: settings, save, ENGINE.Config, RestoreConfig, localStorage, sessionStorage, defaults, reset settings, options menu*
+
+You don't need to store engine settings yourself. Write to `ENGINE.Config`, and the engine saves the value and restores it on the next page load, separately for each game:
+
+```js
+ENGINE.Config.Volume.Music = 0.4;
+ENGINE.Audio.ApplyVolume(); // Updates sounds that are already playing.
+```
+
+| Config group | Kept |
+|---|---|
+| `Volume`, `Performance`, `Camera`, `Rendering` | For good (`localStorage`) |
+| `Debug` | Until the tab closes (`sessionStorage`) |
+| `Physics`, `CustomEvents` | Not saved. Set these in your game's code on every start. |
+
+Only values that differ from the engine's own are saved.
+
+**Restoring the defaults** — `RestoreConfig` puts the engine's own values back. Pass the paths it should leave alone, for example the events your game relies on:
+
+```js
+ENGINE.Config.RestoreConfig("CustomEvents", "Volume.Master");
+```
 
 ---
 
@@ -276,7 +303,7 @@ Because `runStartupSequence` reads `CONFIG.Debug.Skip.Intro` at the moment the u
 
 | Event | Direction | When it fires | Your game does |
 |---|---|---|---|
-| `SPLASH_REQUEST` | Engine → Game | Just after user-start overlay appears | Call `ENGINE.Startup.ProvideSplashScreenPayload(payload)` |
+| `SPLASH_REQUEST` | Engine → Game | Just after user-start overlay appears | Call `ENGINE.Startup.SubmitSplashScreens(payload)` |
 | `INTRO_CINEMATIC_REQUEST` | Engine → Game | After splash ends (if intro not skipped) | Call `ENGINE.Startup.PlayIntroCinematic(payload, type)` |
 | `UI_REQUEST` | Engine → Game | After splash + intro are done | Show your title screen / main menu |
 | `LEVEL_REQUEST` | Game → Game | When the player starts a level | Your code loads and creates the level |

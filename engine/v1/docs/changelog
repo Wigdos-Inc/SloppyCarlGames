@@ -1,1 +1,17 @@
 # Changelog (engine/v1/)
+
+## Unplayable cutscene videos are skipped
+- What: a video that can't load or that the browser refuses to play is removed with a warning, and the cutscene ends. The engine waits for a playing video to end. The fade is scheduled once playback starts.
+- Where: handlers/Cutscene.js (playRenderedCutsceneInternal)
+
+## Simulator works with freeCam
+- What: framing set while freeCam runs is kept in `frame.framing` and applied when orbitCam starts. `aimPoint` returns the target's position in the Simulator.
+- Where: camera/Master.js (FrameCamera, InitializeCameraState), camera/Modes.js (aimPoint, aimedRig, orbitCam constructor)
+
+## camera/sets.json casing in git
+- What: git now tracks the file as `sets.json` instead of `Sets.json`.
+- Where: camera/sets.json
+
+## Storage reads no longer catch errors
+- What: an unreadable stored entry throws. A missing entry still reads as `null`.
+- Where: core/meta.js (accessStore)

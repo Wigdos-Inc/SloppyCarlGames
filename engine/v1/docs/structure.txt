@@ -5,12 +5,13 @@ engine/
     credits.txt // Engine credits text
 
     core/
-      config.js // Global engine configuration values (and settings application)
-      ini.js // Initialize exportable ENGINE API for games.
-      meta.js // Engine-wide utilities (functions, constants, APIs, etc)
+      config.js // Global engine configuration values, their defaults and RestoreConfig
+      ini.js // Initialize exportable ENGINE API for games. Restores and saves config fields.
+      meta.js // Engine-wide utilities (logging, events, browser storage, constants, etc)
       validate.js // Validation utilities for game payloads.
       normalize.js // Data normalization and alias resolution of validated game payloads for engine use.
       canonSchemas.json // Live canonical schema, aliases, normalization/validation metadata for payload fields. Shared fields are referenced by path; resolved at load by normalize.js.
+      customEvents.json // Catalogue of custom event types per target and category
 
     builder/
       NewBoss.js // Comment-only stub; bosses build through NewEntity.js as type "boss"
@@ -46,7 +47,7 @@ engine/
       Controls.js // Handles inputs from ui/level cache or sends inputs to game if unconsumed (input manager)
       Cutscene.js // Cutscene orchestration handler (cutscene manager)
       Render.js // Displays everything to the game (end of all visual pipelines)
-      Sound.js // Sound manager and helpers (many exported)
+      Sound.js // Sound manager for music, SFX and voice
       UI.js // UI handler (UI state manager)
       game/
         Animation.js // Level entity animation handler based on entity states
@@ -65,10 +66,10 @@ engine/
         Shaders.js // WebGL shader sources and program builders used by Render.js
 
     camera/
-      Master.js // Level camera orchestrator: situation detection, set → mode, placement and obstruction
-      Modes.js // Camera modes: orbitCam, freeCam, chaseCam, sideCam
+      Master.js // Level camera orchestrator: situation detection, set → mode, placement, mode-switch easing and the game's camera API
+      Modes.js // Camera mode classes: orbitCam, freeCam, chaseCam, sideCam, fixedCam, staticCam, trackCam, manual. Includes blocker detection.
       Sets.js // Resolves a level's camera config into its runtime set
-      Sets.json // Mode, situation and addon catalogue plus built-in sets (carlCamSet)
+      sets.json // Mode, situation and addon catalogue plus built-in sets (carlCamSet)
 
     cutscene/
       Actors.js // Cutscene actor definitions, manager and helpers

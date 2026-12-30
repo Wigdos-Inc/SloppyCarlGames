@@ -10,12 +10,15 @@ Computes physics for moving entities each frame: gravity, buoyancy, fluid resist
     - `gravity`, `buoyancy` and `resistance`, each `enabled` from `CONFIG.Physics` and the stage flag;
     - `collision`: `enabled` is `entity.performance.collision !== false`, plus `triggers`, `hasUnresolvedPenetration` (starts `false` each step) and `overlaps`;
     - `correction`: `enabled`, `frameStart`, `groundReach`, `fold`, `groundContact`, `groundHits`;
-    - `loop`: `iterations`, `hadMeaningfulWork`.
+    - `loop`: `iterations`, `hadMeaningfulWork`;
+    - `limits`: the camera's `modeData.limits { axes, edges }` for the player, empty for every other entity.
 
   **Resting.** `ApplyPhysicsPipeline` returns immediately while the entity rests. An entity rests when all of these hold:
   - `physics.lastFrame.resting` is set;
   - its velocity is still;
   - no awake entity's collision box overlaps it (`touchedByMover`).
+
+  The player also stays awake while the camera hands over any limit.
 
   `recordStep(entity)` writes `physics.lastFrame` (`position`, `rotation`) at the end of every step. It marks `resting` when the step left position and rotation unchanged with a still velocity. `handlers/game/Level.js`'s `wakeEntities` clears `resting` on every entity after a non-entity spawn or any despawn.
 
@@ -25,6 +28,7 @@ Computes physics for moving entities each frame: gravity, buoyancy, fluid resist
   - **Buoyancy**, then **resistance**, which is skipped while `physics.slopes.isCoasting`.
   - **Floatiness.** For the player, floatiness smooths the step's vertical change.
   - **Static friction.** A positive `physics.slopes.staticFriction` cancels the along-surface part of that change (`GetStaticFriction`), so an idle player holds still on walkable slopes.
+  - **Locked axes.** Each `limits.axes` entry zeroes the velocity on its axis and holds the position at its value.
   - **Displacement** is `velocity × dt`.
 
   **`runPhysicsLoop`, in order:**
@@ -32,19 +36,29 @@ Computes physics for moving entities each frame: gravity, buoyancy, fluid resist
      - It also sets `groundReach`: the snap tolerance plus, with kept footing, |displacement| × sin(`MaxAngleDelta.Ground`).
      - It sets the walkable `fold`: `{ normal, minCos }` with kept footing, else `null`.
      - It decays this step's `contactGrace`.
-  2. Swept pass: `DetectPhysicsCollisions` → `ResolveCollisions(velocity, displacement, solids, fold)`, then a move. A new `collisionKey` (stored in `physics.lastFrame.collisionKey`) fires `PLAYER_COLLISION`/`ENTITY_COLLISION` when the entity and `CONFIG.CustomEvents` both opt in.
-  3. Up to three overlap/correction passes. Each runs `DetectCurrentPhysicsOverlaps` → `ResolveCollisions` with zero displacement, then `correctSurface`: `GatherGroundHits` → `PickGroundContact` → `GetSurfaceCorrection`.
+  2. Swept pass: `DetectPhysicsCollisions` → `ResolveCollisions(velocity, displacement, solids, fold)`, then a move. A new `collisionKey` (stored in `physics.lastFrame.collisionKey`) sends the contact event, once per new contact.
+  3. Up to three overlap/correction passes. Each first runs `pressEdges`, which pushes the entity back inside each `limits.edges` screen edge, giving level walls the final say. It then runs `DetectCurrentPhysicsOverlaps` → `ResolveCollisions` with zero displacement, then `correctSurface`: `GatherGroundHits` → `PickGroundContact` → `GetSurfaceCorrection`.
      - Its results are written into `physics.correction` and `velocity`.
      - A probe hit writes `physics.lastFrame.groundSurfaceId`, and a miss leaves it.
-     - The loop stops early when neither half changed anything.
+     - Every pass keeps its push normals and pusher ids for the squeeze check.
+     - The loop stops early when nothing changed.
   4. `physics.grounded = ResolveGrounded(entity, physics.correction.surfaceContact)`. `physics.launched` clears once velocity along `alignedUp` is ≤ `EPSILON`. `physics.slopes.gripDemand` and `physics.correction.referenceNormal` take `GetGripDemand`/`GetReferenceNormal`.
   5. `GetGroundSnap` seats the capsule along the contact normal.
-  6. A final overlap detection stores the step's triggers. The player copies them into `playerState.activeTriggers`, which `camera/Master.js` reads for camera triggers.
+  6. A final overlap detection stores the step's triggers. The player copies them into `playerState.activeTriggers`, which `camera/Master.js` reads for camera triggers. `hasUnresolvedPenetration` is set when solids still overlap or the entity still reaches past a screen edge.
+     - **Squeeze.** An entity is squeezed when every pass ran, it's still stuck, and two pushers press within `CONFIG.Physics.Collision.SqueezeThreshold` degrees of opposite (`findSqueeze`). `physics.lastFrame.squeezed` lets the event fire once, until the entity is free again.
   7. `GetSurfaceOrientation` makes the frame's single orientation write: rotation, then the position shift that keeps the pivot in place.
 
   **Detection reuse.** `moveEntity` applies every position change and clears `collision.overlaps` and `correction.groundHits`. Every entity reuses its last overlap detection and raw ground hits until a move clears them. Ground hits are re-classified and re-ranked every pass even when reused.
 
-  After the loop, the death barrier clamps position and triggers `TriggerPlayerDeath` for the player. `PLAYER_GROUNDED_CHANGE` fires on a grounded flip when opted in.
+  After the loop, the death barrier clamps position and triggers `TriggerPlayerDeath` for the player. 
+
+  **Events.** All go out as `PLAYER_PHYSICS` or `ENTITY_PHYSICS`, carrying `objectType` and `id`, when the entity's `customEvents.Physics` lists the type.
+
+  | type | label | Fires | Detail |
+  |---|---|---|---|
+  | `collision` | `contact` | on a new contact | `position`, `velocity`, `contactType: "physics"`, `collision { result, normal, approach, surface }` |
+  | `collision` | `squeeze` | once per squeeze | `normals`, `ids` (the two pushers; screen edges use ids like `leftEdge`) |
+  | `correction` | `grounded` / `airborne` | on a grounded flip, player only | `position`, `velocity`, `grounded` |
 - `Collision.js` — Detection against the candidates gathered for the entity this step, plus scene queries. Exports `BroadphaseCollectCandidates`, `IsCutByVoid`, `HostVoids`, `DetectPhysicsCollisions`, `DetectCurrentPhysicsOverlaps`, `DetectCombatOverlaps`, `ResolveCollisions`, `GatherGroundHits`, `PickGroundContact` and `NO_GROUND_CONTACT`.
 
   **The broadphase walks collision chunks.** `BroadphaseCollectCandidates(sceneGraph, simRadiusAabb, includeTriggers, includeEntities)` walks `sceneGraph.collision.chunks`, then each chunk's members, then each member's void linings, keeping what's within the sim radius.
@@ -68,6 +82,7 @@ Computes physics for moving entities each frame: gravity, buoyancy, fluid resist
   **Resolution.** `ResolveCollisions(velocity, displacement, solids, fold)` returns early with no hits.
   - Otherwise it names a floor impact (highest `normal.y > 0.5`) and a wall impact, resolving a void wall under its `sourceType`.
   - It slides along the contacts, turning velocity across walkable folds instead of cutting it.
+  - Each solid result carries `target`, the candidate it hit.
   - It returns `collisionKey` (`"floor"`, `"wall"`, `"floor+wall"`, `"solid"` or `""`) and the changed flags.
 
   **Ground probe.** `GatherGroundHits(entity, sceneGraph, groundReach)` places the frozen `physics.collision.rest.groundCapsule`'s lower cap center by the transform.
@@ -102,7 +117,7 @@ Computes physics for moving entities each frame: gravity, buoyancy, fluid resist
 ## Boundaries
 **Called by:**
 - `handlers/game/Level.js` calls `ApplyPhysicsPipeline` directly. There is no intermediary physics handler.
-- `Collision.js` is also imported by `handlers/game/Performance.js` (`BroadphaseCollectCandidates`), `handlers/game/Enemy.js` (combat), `camera/Master.js` (`BroadphaseCollectCandidates`, `IsCutByVoid`, `HostVoids`) and `builder/subProcesses/Chunks.js` (`IsCutByVoid`).
+- `Collision.js` is also imported by `handlers/game/Performance.js` (`BroadphaseCollectCandidates`), `handlers/game/Enemy.js` (combat), `camera/Modes.js` (`BroadphaseCollectCandidates`, `IsCutByVoid`, `HostVoids`) and `builder/subProcesses/Chunks.js` (`IsCutByVoid`).
 - `Correction.js`'s `PoseAnchor` is imported by `handlers/game/Animation.js` and `camera/Modes.js`.
 
 **Calls into:** `math/` (Vector3, Utilities, Collision, Geometry, Matrix, Forces); `core/` (config, meta); `player/Master.js` (`TriggerPlayerDeath`); `builder/NewEntity.js` (`UpdateEntityModel`, used identically for the player and every other entity).
@@ -117,7 +132,7 @@ Computes physics for moving entities each frame: gravity, buoyancy, fluid resist
 - Particles are excluded from entity-vs-entity collision in both directions. They still collide with terrain, obstacles and void walls.
 - **Colliders are frozen at build time and only placed afterwards.** `physics.collision.rest` holds the local-space shapes (see builder.md's rest bounds). The ground probe reads `rest.groundCapsule` and places it by the transform.
 - **The ground probe is the sole authority on surface contact, and `physics.lastFrame.groundSurfaceId` is its memory.** It is written after every hit, never on a miss. `camera/` reads it for ramps and loop surfaces.
-- **Physics never imports camera.** Camera-driven behaviour reaches physics only through the `physics.slopes` fields Movement writes (`gravityScale`, `staticFriction`, `isInLoop`, `isCoasting`).
+- **Physics never imports camera.** Camera-driven behaviour reaches physics as data: the `physics.slopes` fields Movement writes (`gravityScale`, `staticFriction`, `isInLoop`, `isCoasting`), and the player's `modeData.limits`, read from `sceneGraph.cameraConfig.state`.
 - **`physics.grounded` is derived, never assigned.** `ResolveGrounded` produces it and `runPhysicsLoop` applies it once per step. A consumer that wants to know what the entity stands on reads `physics.correction.surfaceContact`.
 - **`referenceNormal` is the last walked surface, written once per step.** `frameStart` freezes it for the loop. Adoption is instant and release is eased, on purpose.
 - **`physics/` writes exact orientation only.** Visual smoothing is `handlers/game/Animation.js`'s model-pose channel, which never writes back.
