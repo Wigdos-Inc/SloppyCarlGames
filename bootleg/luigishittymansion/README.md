@@ -1,6 +1,6 @@
 # Luigi's Shitty Mansion — Chapter 1: Clean the Mess.
 
-A third-person ghost-vacuuming game built on CarlNet Engine v0.34.3 (`engine/v1`), from outside the engine.
+A third-person ghost-vacuuming game running on CarlNet Engine v0.36 (`engine/v1`), from outside the engine.
 
 **Run:** serve the repo root (Live Server on :5500) and open `bootleg/luigishittymansion/index.html`.
 
@@ -29,11 +29,11 @@ Vacuum trash for points and grab hearts to heal. Ghosts only hurt you with a tel
 | `src/level.js` | Assembles the level payload (front door at z=0; the player spawns facing +Z into the mansion). |
 | `src/mansion.js` | Rooms, walls, doorways, windows, decals. |
 | `src/furniture.js` | Furniture props built from primitives. |
-| `src/robot.js` | Player model (`player.modelParts`) + animation sets. |
+| `src/robot.js` | Player character template (model, movement stats) + animation sets. |
 | `src/blueprints.js` | Ghost species, trash piles, heart pickup. |
 | `src/hud.js`, `src/menus.js` | HUD and all menu screens (ENGINE.UI payloads). |
 | `src/gallery.js` | Ghost Gallery (engine Simulator). |
 | `src/assets.js`, `src/synth.js` | Optional audio/image files with synthesized fallbacks. |
-| `src/world.js` | The only module that touches the live scene graph. |
+| `src/world.js` | Every jailbreak: the only module that writes live engine state. |
 | `ASSETS.md` | Assets you can drop in to replace placeholders. |
 | `ENGINE_GAPS.md` | What the engine is missing, found while building this. |

@@ -104,10 +104,10 @@ async function heroArt() {
 const KEYFRAMES = "@keyframes lsm-bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-14px) } } @keyframes lsm-flicker { 0%,100% { opacity: 1 } 47% { opacity: 1 } 50% { opacity: 0.55 } 53% { opacity: 1 } }";
 
 export async function ShowTitle() {
-	ENGINE.UI.ClearUI(OVERLAY_ROOT);
+	ENGINE.UI.Clear(OVERLAY_ROOT);
 	const hasArt = await AssetExists("images/title_art.png");
 	const hasLogo = await AssetExists("images/logo.png");
-	ENGINE.UI.ApplyMenuUI({
+	ENGINE.UI.ApplyScreen.Menu({
 		screenId: "LsmTitle",
 		rootId: MENU_ROOT,
 		stylesheet: KEYFRAMES,
@@ -145,7 +145,7 @@ export function ShowHowToPlay() {
 			caption(text, "22px"),
 		],
 	});
-	ENGINE.UI.ApplyMenuUI({
+	ENGINE.UI.ApplyScreen.Menu({
 		screenId: "LsmHowTo",
 		rootId: MENU_ROOT,
 		stylesheet: KEYFRAMES,
@@ -176,7 +176,7 @@ export function ShowSettings() {
 		styles: { fontFamily: FONT, fontWeight: "900", fontSize: "26px", color: on ? "#bff5a8" : "#f3b0b0", textShadow: outline, cursor: "pointer", padding: "8px 24px", borderRadius: "12px", background: "rgba(30,14,40,0.55)", minWidth: "420px", textAlign: "center" },
 		events: { click: { type: "event", name: "LSM_SETTING_TOGGLE", payload: { key: id } } },
 	});
-	ENGINE.UI.ApplyMenuUI({
+	ENGINE.UI.ApplyScreen.Menu({
 		screenId: "LsmSettings",
 		rootId: MENU_ROOT,
 		elements: [backdrop([
@@ -202,7 +202,7 @@ window.addEventListener("LSM_SETTING_TOGGLE", (event) => {
 });
 
 function overlay(screenId, children, tint) {
-	ENGINE.UI.ApplyMenuUI({
+	ENGINE.UI.ApplyScreen.Menu({
 		screenId,
 		rootId: OVERLAY_ROOT,
 		rootStyles: { position: "fixed", inset: "0", zIndex: "40" },
@@ -248,7 +248,5 @@ export function ShowVictory(stats) {
 }
 
 export function ClearOverlay() {
-	ENGINE.UI.ClearUI(OVERLAY_ROOT);
+	ENGINE.UI.Clear(OVERLAY_ROOT);
 }
-
-export function HandleMenuInput() {}

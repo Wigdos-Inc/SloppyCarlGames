@@ -64,7 +64,7 @@ export async function PreloadAudio() {
 
 export function PlaySfx(name) {
 	if (sfxReady[name]) {
-		void ENGINE.Audio.PlayAudio(AssetUrl(`audio/${name}.mp3`), { category: "Game" });
+		void ENGINE.Audio.Sfx.Play(AssetUrl(`audio/${name}.mp3`), { category: "Game" });
 		return;
 	}
 	SYNTH[name]?.();
@@ -72,10 +72,10 @@ export function PlaySfx(name) {
 
 export async function PlayMusic(name, path, loop = true) {
 	if (!(await AssetExists(path))) {
-		ENGINE.Audio.StopMusic();
+		ENGINE.Audio.Music.Stop();
 		return false;
 	}
-	ENGINE.Audio.PlayMusic(name, AssetUrl(path), { loop });
+	ENGINE.Audio.Music.Play(name, AssetUrl(path), { loop });
 	return true;
 }
 

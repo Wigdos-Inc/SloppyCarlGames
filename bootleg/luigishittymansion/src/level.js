@@ -3,7 +3,7 @@ import { rgb } from "./build.js";
 import { BuildShell, ROOMS, RoomById, RoomCenter, WALL_HEIGHT, WINDOW } from "./mansion.js";
 import * as F from "./furniture.js";
 import { BuildBlueprints } from "./blueprints.js";
-import { ROBOT_PARTS, ROBOT_ANIMATIONS } from "./robot.js";
+import { ROBOT_CHARACTER, ROBOT_ANIMATIONS } from "./robot.js";
 
 export const SPAWN = { x: 22, y: 0.2, z: 4 };
 
@@ -48,7 +48,7 @@ export const HEARTS = [
 const roomOf = (x, z) => ROOMS.find((room) => x >= room.x[0] && x < room.x[1] && z >= room.z[0] && z < room.z[1]);
 
 // Entities are placed relative to their spawn surface's top-center; every one sits on a room floor.
-function placement(id, type, blueprintId, x, z, yaw = 0) {
+function placement(id, type, blueprintId, x, z, yaw = 0, y = 0) {
 	const room = roomOf(x, z);
 	const center = RoomCenter(room);
 	return {
@@ -57,7 +57,7 @@ function placement(id, type, blueprintId, x, z, yaw = 0) {
 		blueprintId,
 		spawnSurfaceId: `${room.id}-floor`,
 		rootTransform: {
-			position: { x: x - center.x, y: 0, z: z - center.z },
+			position: { x: x - center.x, y, z: z - center.z },
 			rotation: { x: 0, y: yaw, z: 0 },
 			scale: { x: 1, y: 1, z: 1 },
 			pivot: { x: 0, y: 0, z: 0 },
@@ -148,42 +148,43 @@ export function BuildLevelPayload(images) {
 	const entities = [
 		...GHOSTS.map((g) => placement(g.id, "enemy", `ghost.${g.species}`, g.at[0], g.at[1])),
 		...TRASH.map((t) => placement(t.id, "entity", `trash.${t.kind}`, t.at[0], t.at[1], t.yaw)),
-		...HEARTS.map((h) => placement(h.id, "collectible", "pickup.heart", h.at[0], h.at[1])),
+		...HEARTS.map((h) => placement(h.id, "collectible", "pickup.heart", h.at[0], h.at[1], 0, 0.45)),
 	];
 
 	return {
 		id: "lsm-chapter1",
 		title: "Chapter 1 - Clean the Mess.",
 		world: {
-			length: 60,
-			width: 50,
-			height: 20,
+			dimensions: { x: 60, y: 20, z: 50 },
 			deathBarrierY: -10,
-			water: { level: null, tint: rgb(0.03, 0.13, 0.2) },
+			water: { topY: null, tint: rgb(0.03, 0.13, 0.2) },
 			skybox: { mode: "gradient", color: [rgb(0.10, 0.06, 0.14), rgb(0.06, 0.05, 0.16), rgb(0.02, 0.02, 0.06)] },
 			textureScale: 12,
 			scatterScale: 1,
 		},
 		camera: {
 			activeSet: "custom",
-			situations: { slowMovement: "orbitCam", fastMovement: "orbitCam", slope: "orbitCam" },
-			distance: { min: 2.5, default: 4.6, max: 7 },
-			heightOffset: 1.7,
-			aimHeight: 0.85,
-			pitchLimit: { top: 30, bottom: 45 },
+			situations: { slowMovement: "orbitCam" },
+			orbitCam: {
+				distance: { min: 2.5, default: 4.6, max: 7 },
+				heightOffset: 1.7,
+				aimHeight: 0.85,
+				pitchLimit: { top: 30, bottom: 45 },
+				// Fades whatever stands between the camera and the player. Zooming in fills the screen with the hat.
+				addons: [{ id: "blockerFade" }],
+			},
 		},
 		player: {
-			character: "chara_prop",
+			character: "robot",
 			// Faces +Z, into the mansion from the front door; orbitCam opens behind.
 			rootTransform: { position: SPAWN, rotation: { x: 0, y: 0, z: 0 }, scale: { x: 1, y: 1, z: 1 } },
-			modelParts: ROBOT_PARTS,
 			animations: ROBOT_ANIMATIONS,
-			metaOverrides: { list: ["maxSpeed 5.5", "airFloatiness 2"], maxSpeed: 5.5, airFloatiness: 2 },
 		},
 		terrain: { objects: [...BuildShell(images), ...furniture(images)], triggers: [] },
 		obstacles: [],
 		entities,
 		entityBlueprints: BuildBlueprints(),
+		templates: { playerCharacters: { robot: ROBOT_CHARACTER } },
 		meta: { levelId: "lsm-mansion", stageId: "chapter-1" },
 	};
 }

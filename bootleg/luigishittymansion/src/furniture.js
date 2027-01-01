@@ -81,7 +81,7 @@ export const Candelabra = (id, origin) => Prop(id, origin, 0, [
 
 export const Chandelier = (id, origin) => Prop(id, origin, 0, [
 	{ name: "chain", shape: "cylinder", at: [0, 0.9, 0], size: [0.05, 0.9, 0.05], color: DARK_WOOD, tex: T.metal },
-	{ name: "ring", shape: "torus", at: [0, 0.75, 0], size: [1.8, 0.14, 1.8], color: BRASS, tex: T.metal },
+	{ name: "ring", shape: "torus", at: [0, 0.75, 0], size: [1.8, 0.14, 1.8], color: BRASS, tex: T.metal, primitiveOptions: { radius: 0.9, thickness: 0.07 } },
 	{ name: "hub", shape: "sphere", at: [0, 0.65, 0], size: [0.35, 0.35, 0.35], color: BRASS, tex: T.metal },
 	...[0, 1, 2, 3, 4, 5].map((i) => {
 		const a = (i / 6) * Math.PI * 2;
@@ -178,7 +178,7 @@ const PORTRAITS = {
 export const Painting = (id, origin, yaw, w, h, color, subject = null) => Prop(id, origin, yaw, [
 	{ name: "frame", at: [0, 0, 0], size: [w + 0.2, h + 0.2, 0.08], color: BRASS, tex: T.wood },
 	{ name: "canvas", at: [0, 0.1, 0.03], size: [w, h, 0.04], color, tex: T.stone,
-		texture: { generated: { id: "none" }, custom: subject ? PORTRAITS[subject](w, h) : [] } },
+		texture: { base: { id: "none" }, custom: subject ? PORTRAITS[subject](w, h) : [] } },
 ]);
 
 // portrait.png (446×559) carries its own ornate frame inside transparent margins: the board matches
@@ -189,7 +189,7 @@ export const FramedImage = (id, origin, yaw, w, image) => {
 	const [bw, bh] = [w * PORTRAIT_IMAGE.frame[0], h * PORTRAIT_IMAGE.frame[1]];
 	return Prop(id, origin, yaw, [
 		{ name: "board", at: [0, 0, 0], size: [bw, bh, 0.06], color: DARK_WOOD, tex: T.plain,
-			texture: { generated: { id: "none" }, custom: [ImageDecal(image, "front", PORTRAIT_IMAGE.offset[0] * w, PORTRAIT_IMAGE.offset[1] * h, 0, w, h)] } },
+			texture: { base: { id: "none" }, custom: [ImageDecal(image, "front", PORTRAIT_IMAGE.offset[0] * w, PORTRAIT_IMAGE.offset[1] * h, 0, w, h)] } },
 	]);
 };
 

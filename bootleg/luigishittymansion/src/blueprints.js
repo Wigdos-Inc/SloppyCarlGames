@@ -1,5 +1,5 @@
 // Entity blueprints: ghosts, trash piles, heart pickups. Model front is +Z.
-import { rgb } from "./build.js";
+import { rgb, ROUND } from "./build.js";
 
 function part(id, parentId, shape, dims, options = {}) {
 	return {
@@ -8,14 +8,14 @@ function part(id, parentId, shape, dims, options = {}) {
 		anchorPoint: options.anchor || "center",
 		attachmentPoint: options.attach || "center",
 		shape,
-		complexity: options.complexity || "medium",
+		primitiveOptions: ROUND.has(shape) ? { complexity: options.complexity || "medium", ...options.primitive } : {},
 		dimensions: { x: dims[0], y: dims[1], z: dims[2] },
 		localPosition: { x: options.at?.[0] || 0, y: options.at?.[1] || 0, z: options.at?.[2] || 0 },
 		localRotation: { x: options.rot?.[0] || 0, y: options.rot?.[1] || 0, z: options.rot?.[2] || 0 },
 		localScale: { x: 1, y: 1, z: 1 },
 		pivot: { x: 0, y: 0, z: 0 },
 		color: options.color,
-		texture: { generated: { id: options.tex || "none" }, custom: [] },
+		texture: { base: { id: options.tex || "none" }, custom: [] },
 	};
 }
 
@@ -30,7 +30,7 @@ function blueprint(id, type, parts, extra = {}) {
 	return {
 		id,
 		type,
-		hp: 1,
+		meta: { hp: 1 },
 		movement: {
 			start: { x: 0, y: 0, z: 0 },
 			end: { x: 0, y: 0, z: 0 },
@@ -41,13 +41,13 @@ function blueprint(id, type, parts, extra = {}) {
 		},
 		velocity: { x: 0, y: 0, z: 0 },
 		collisionOverride: { physics: extra.collider || "sphere", hurtbox: null, hitbox: null },
-		hardcoded: extra.hardcoded || {},
+		customEvents: extra.customEvents || {},
 		animations: {},
 		model: { spawnSurfaceId: null, rootTransform: transform(), parts },
 	};
 }
 
-// Ghosts. `scale` sizes the whole species; hardcoded carries gameplay tuning read by ghosts.js.
+// Ghost tuning, read by game.js. `size` scales the whole model.
 export const GHOST_SPECIES = {
 	goober:   { body: rgb(0.60, 0.24, 0.80), size: 1.0,  stamina: 2.6, speed: 2.2, dash: 8,  score: 100, name: "Goober" },
 	snotling: { body: rgb(0.42, 0.76, 0.28), size: 0.75, stamina: 1.8, speed: 3.4, dash: 10, score: 120, name: "Snotling" },
@@ -76,7 +76,7 @@ function ghostParts(species) {
 			part("hatBrim", "body", "cylinder", [k(0.9), k(0.05), k(0.9)], { at: [0, k(0.52), 0], rot: [0, 0, -8], color: rgb(0.08, 0.06, 0.08) }),
 			part("hatTop", "hatBrim", "cylinder", [k(0.55), k(0.55), k(0.55)], { anchor: "bottom", attach: "top", color: rgb(0.1, 0.08, 0.1) }),
 			part("hatBand", "hatTop", "cylinder", [k(0.57), k(0.08), k(0.57)], { anchor: "bottom", attach: "bottom", at: [0, k(0.04), 0], color: rgb(0.7, 0.12, 0.12) }),
-			part("monocle", "eyeRight", "torus", [k(0.42), k(0.04), k(0.48)], { at: [0, 0, k(0.12)], rot: [90, 0, 0], color: rgb(0.85, 0.7, 0.25) }),
+			part("monocle", "eyeRight", "torus", [k(0.44), k(0.04), k(0.44)], { primitive: { radius: k(0.22), thickness: k(0.02) }, at: [0, 0, k(0.12)], rot: [90, 0, 0], color: rgb(0.85, 0.7, 0.25) }),
 			part("mustacheL", "body", "capsule", [k(0.1), k(0.32), k(0.08)], { at: [k(0.13), k(-0.12), k(0.56)], rot: [0, 0, 70], color: rgb(0.12, 0.08, 0.1) }),
 			part("mustacheR", "body", "capsule", [k(0.1), k(0.32), k(0.08)], { at: [k(-0.13), k(-0.12), k(0.56)], rot: [0, 0, -70], color: rgb(0.12, 0.08, 0.1) }),
 		);
@@ -84,7 +84,7 @@ function ghostParts(species) {
 	return parts;
 }
 
-const ghost = (species) => blueprint(`ghost.${species}`, "enemy", ghostParts(species), { hardcoded: { species } });
+const ghost = (species) => blueprint(`ghost.${species}`, "enemy", ghostParts(species));
 
 const BAG_GREEN = rgb(0.16, 0.30, 0.20);
 const BAG_BLUE = rgb(0.12, 0.16, 0.32);
@@ -111,10 +111,10 @@ const trashB = () => blueprint("trash.junk", "entity", [
 ], { collide: true, collider: "aabb" });
 
 const heart = () => blueprint("pickup.heart", "collectible", [
-	part("lobeL", "root", "sphere", [0.32, 0.32, 0.2], { anchor: "bottom", at: [0.11, 0.62, 0], color: rgb(0.95, 0.42, 0.55), complexity: "high" }),
+	part("lobeL", "root", "sphere", [0.32, 0.32, 0.2], { anchor: "bottom", at: [0.11, 0, 0], color: rgb(0.95, 0.42, 0.55), complexity: "high" }),
 	part("lobeR", "lobeL", "sphere", [0.32, 0.32, 0.2], { at: [-0.22, 0, 0], color: rgb(0.95, 0.42, 0.55), complexity: "high" }),
 	part("point", "lobeL", "cone", [0.42, 0.36, 0.2], { at: [-0.11, -0.2, 0], rot: [0, 0, 180], color: rgb(0.95, 0.42, 0.55) }),
-], { collider: "aabb" });
+], { collider: "aabb", customEvents: { Lifetime: ["despawn"] } });
 
 export function BuildBlueprints() {
 	return {

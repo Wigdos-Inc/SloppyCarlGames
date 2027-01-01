@@ -16,5 +16,5 @@ export function ApplySettings(settings) {
 	ENGINE.Config.Rendering.Filters.ToonLines = settings.toonLines;
 	ENGINE.Config.Rendering.Filters.Comic = settings.comic;
 	ENGINE.Config.Volume.Music = settings.music ? 1 : 0;
-	ENGINE.Audio.UpdateActiveAudioVolumes();
+	ENGINE.Audio.ApplyVolume();
 }

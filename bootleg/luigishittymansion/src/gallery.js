@@ -5,7 +5,7 @@ import { ROBOT_PARTS, ROBOT_ANIMATIONS } from "./robot.js";
 const robot = {
 	id: "gallery.robot",
 	type: "entity",
-	hp: 1,
+	meta: { hp: 1 },
 	movement: { speed: 0, physics: { gravity: false, buoyancy: false, resistance: false, correction: false, collision: false } },
 	collisionOverride: { physics: "capsule", hurtbox: null, hitbox: null },
 	animations: ROBOT_ANIMATIONS,
@@ -16,7 +16,7 @@ function entries() {
 	const blueprints = BuildBlueprints();
 	return [
 		{ name: "YOU — Unpaid Cleaning Robot (W/S: animations)", objectType: "entity", definition: robot },
-		...blueprints.enemies.map((definition) => ({ name: `${GHOST_SPECIES[definition.hardcoded.species].name}`, objectType: "enemy", definition })),
+		...blueprints.enemies.map((definition) => ({ name: GHOST_SPECIES[definition.id.slice("ghost.".length)].name, objectType: "enemy", definition })),
 		...blueprints.entities.map((definition) => ({ name: definition.id === "trash.bags" ? "Trash Pile" : "Junk Heap", objectType: "entity", definition })),
 		...blueprints.collectibles.map((definition) => ({ name: "Health Heart", objectType: "collectible", definition })),
 	];

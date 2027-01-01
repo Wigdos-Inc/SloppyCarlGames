@@ -27,7 +27,7 @@ export const TEXTURES = {
 const FLOOR_COLORS = { wood: rgb(0.56, 0.38, 0.22), tile: rgb(0.78, 0.76, 0.70) };
 const TRIM = rgb(0.30, 0.19, 0.11);
 // Wall color is the base; the noise secondary is the bare plaster showing through torn wallpaper.
-const WALLPAPER = { generated: { id: "stone-block", color: rgb(0.74, 0.64, 0.44), density: 0.35, speckSize: 1.4 }, custom: [] };
+const WALLPAPER = { base: { id: "stone-block", color: rgb(0.74, 0.64, 0.44), density: 0.25, speckSize: 0.25 }, custom: [] };
 const EXTERIOR = rgb(0.36, 0.33, 0.30);
 
 export const RoomCenter = (room) => ({ x: (room.x[0] + room.x[1]) / 2, z: (room.z[0] + room.z[1]) / 2 });
@@ -40,7 +40,7 @@ function roomShell(room) {
 	const center = RoomCenter(room);
 	return [
 		Box(`${room.id}-floor`, [center.x, -0.5, center.z], [width, 0.5, depth], FLOOR_COLORS[room.floor], TEXTURES[room.floor], {
-			texture: { generated: { id: TEXTURES[room.floor] }, custom: floorStains(room) },
+			texture: { base: { id: TEXTURES[room.floor] }, custom: floorStains(room) },
 		}),
 		Box(`${room.id}-ceiling`, [center.x, WALL_HEIGHT, center.z], [width, 0.4, depth], room.ceiling, TEXTURES.wood),
 	];
@@ -68,7 +68,6 @@ function walls() {
 		...wall("ext-east-a", "z", 44 - T / 2, 0, 15, room("bathroom"), [pane(7.5)]),
 		...wall("ext-east-b", "z", 44 - T / 2, 15, 32, room("kitchen"), []),
 
-		// Interior partitions.
 		// Interior partitions: two half-thickness skins so each side carries its own room's wallpaper.
 		...partition("int-x14-a", "z", 14, 0, 15, "parlor", "foyer", [door(7.5)]),
 		...partition("int-x30-a", "z", 30, 0, 15, "foyer", "bathroom", [door(7.5)]),
@@ -114,7 +113,7 @@ function windowBackdrops(images) {
 	const tall = WINDOW.top - WINDOW.bottom + 0.6;
 	const base = WINDOW.bottom - 0.3;
 	const backdrop = (id, pos, dims, side, withMoon) => out.push(Box(id, pos, dims, images.moon ? rgb(0.10, 0.07, 0.05) : sky, "none", { texture: {
-		generated: { id: "none" },
+		base: { id: "none" },
 		custom: images.moon ? [ImageDecal(images.moon, side, 0, 0, 0, WINDOW.width, WINDOW.top - WINDOW.bottom)] : [
 			...(withMoon ? [decal("circle", moon, side, 0.55, 0.45, 0, 1.0, 1.0), decal("circle", sky, side, 0.85, 0.65, 0, 0.9, 0.9)] : []),
 			decal("circle", star, side, -0.8, 0.7, 0, 0.08, 0.08),

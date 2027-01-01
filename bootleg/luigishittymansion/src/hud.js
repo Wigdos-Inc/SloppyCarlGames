@@ -128,10 +128,10 @@ function setText(id, text) {
 	lastText.set(id, text);
 }
 
-// Must run before CreateLevel: ApplyMenuUI flips input routing to UI mode, CreateLevel flips it back.
+// Must run before Level.Build: ApplyScreen.Menu flips input routing to UI mode, Level.Build flips it back.
 export function ShowHud(maxHealth, chapterTitle) {
 	lastText.clear();
-	return ENGINE.UI.ApplyMenuUI(buildHudPayload(maxHealth, chapterTitle));
+	return ENGINE.UI.ApplyScreen.Menu(buildHudPayload(maxHealth, chapterTitle));
 }
 
 export function UpdateBoss(fraction) {
@@ -142,7 +142,7 @@ export function UpdateBoss(fraction) {
 }
 
 export function HideHud() {
-	ENGINE.UI.ClearUI(HUD_ROOT_ID);
+	ENGINE.UI.Clear(HUD_ROOT_ID);
 	lastText.clear();
 }
 

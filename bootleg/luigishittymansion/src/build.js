@@ -3,18 +3,21 @@
 export const rgb = (r, g, b, a = 1) => ({ r, g, b, a });
 export const v3 = (x, y, z) => ({ x, y, z });
 
+// Shapes that take a complexity (segment count).
+export const ROUND = new Set(["cylinder", "sphere", "cone", "capsule", "torus"]);
+
 export function Obj(id, shape, pos, dims, color, textureId, extra = {}) {
-	const { rotation, texture, ...rest } = extra;
+	const { rotation, texture, complexity = "medium", primitiveOptions, ...rest } = extra;
 	return {
 		id,
 		shape,
-		complexity: rest.complexity || "medium",
+		primitiveOptions: ROUND.has(shape) ? { complexity, ...primitiveOptions } : {},
 		dimensions: v3(dims[0], dims[1], dims[2]),
 		position: v3(pos[0], pos[1], pos[2]),
 		rotation: rotation ? v3(rotation[0], rotation[1], rotation[2]) : v3(0, 0, 0),
 		scale: v3(1, 1, 1),
 		color,
-		texture: texture || { generated: { id: textureId }, custom: [] },
+		texture: texture || { base: { id: textureId }, custom: [] },
 		...rest,
 	};
 }
@@ -46,15 +49,13 @@ export function RotateY(x, z, degrees) {
 
 // A prop is a list of primitives authored around a local origin (floor level, center), placed as a unit.
 // Part: { shape, at: [x,y,z], size: [x,y,z], color, tex, rot: [x,y,z], ...objectFields }
-// Pyramids are built base-at-origin, so the bottom-center lift would float them by half their height.
 export function Prop(id, origin, yaw, parts) {
 	return parts.map((part, index) => {
 		const [lx, ly, lz] = part.at || [0, 0, 0];
 		const [dx, dz] = RotateY(lx, lz, yaw);
 		const rot = part.rot || [0, 0, 0];
 		const { shape = "cube", at, size, color, tex = "default-tiles", rot: _rot, name, ...fields } = part;
-		const lift = shape === "pyramid" ? -size[1] / 2 : 0;
-		return Obj(`${id}-${name || index}`, shape, [origin[0] + dx, origin[1] + ly + lift, origin[2] + dz], size, color, tex, {
+		return Obj(`${id}-${name || index}`, shape, [origin[0] + dx, origin[1] + ly, origin[2] + dz], size, color, tex, {
 			rotation: [rot[0], rot[1] + yaw, rot[2]],
 			...fields,
 		});

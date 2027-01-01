@@ -3,6 +3,32 @@
 Written while building a third-person ghost-vacuuming game on CNE v0.34.3 from outside the engine
 (no engine source access — docs, testGame, SAGE Q&A, and runtime inspection only).
 
+**Updated for v0.36 (2027-01-01).** The notes below keep their v0.34 API names. Entries struck through are resolved.
+
+**Jailbreaks still needed in v0.36** (all in `src/world.js`):
+
+| Access | Used for | Would be replaced by |
+|---|---|---|
+| `GetScene().entities` splice/push | Hiding and restoring ghosts and trash | Entity spawn/despawn |
+| `entity.transform` writes | Ghost movement, squash, capture shrink | Entity transform calls |
+| `part.mesh.display.color` writes | Dash warning, caught and capture flashes | Entity tint call |
+| `player.character.meta.maxSpeed.value` | Sprint, vacuum slowdown (`player.boost` was removed) | Player speed multiplier |
+| `player.facing` + `player.physics.lastFrame.resting` | Facing the aim direction while vacuuming. A resting player ignores `facing` until woken ✅ | Player face call |
+| `player.velocity` + `player.physics.launched` | Knockback | Player launch call |
+
+**Dropped since v0.34:** the global culling override, the pyramid offset, the borrowed `chara_prop`
+character, reading camera internals for aim, and `window` listeners for left mouse.
+
+**New in v0.36:**
+- **[FRICTION] Pause keys work under a game's own end screen.** P resumes the level below a game-over menu. ✅
+  `src/game.js` swallows the key before the engine sees it. A `Pause({ resumable: false })` would fix it.
+- **[FRICTION] Renamed live fields and events fail silently or throw with no hint.** `displayColor` writes
+  go nowhere and `COLLECTIBLE_PICKED_UP` no longer fires 📖; `boost` threw every frame ✅.
+- **[PAPERCUT] Config writes persist.** A culling override from an old build stayed saved after its line was
+  deleted. ✅
+- **[PAPERCUT] `blockerZoom` has no minimum that suits a big-hatted player.** In small rooms the hat fills the
+  screen. `blockerFade` works well. ✅
+
 **Severity:** **[BLOCKER]** forced a workaround or would stop most devs · **[FRICTION]** cost real time ·
 **[PAPERCUT]** minor. **Evidence:** ✅ reproduced at runtime · 📖 from SAGE reading source, not run by me.
 
@@ -10,8 +36,7 @@ Written while building a third-person ghost-vacuuming game on CNE v0.34.3 from o
 
 ## Top 10 (if you only read this)
 
-1. **Decals on cubes never render** (engine bug, ✅). Flat decal quads are wound into their host and
-   `BackfaceCulling` is on by default. Fix location in §5.
+1. ~~**Decals on cubes never render**~~ — **resolved:** cube decals draw with culling on in v0.36. ✅ (§6)
 2. **No entity API** (✅). Moving, tinting, hiding or despawning anything that isn't the player means
    mutating `GetActiveLevel()` internals. No runtime spawn either. (§8)
 3. **No in-level HUD path** (✅). `ApplyMenuUI` mid-level kills mouse look; HUDs must be applied
@@ -20,7 +45,8 @@ Written while building a third-person ghost-vacuuming game on CNE v0.34.3 from o
 5. **No per-frame hook / `IsPaused()`** (✅). Every game reimplements its own rAF loop and pause tracking. (§8)
 6. **Player health / damage / respawn aren't game-controllable**, and engine combat soft-locks the
    player after one hit (📖). (§2)
-7. **Left mouse never reaches the game in a level** (✅): the camera swallows `pointerdown`. (§3)
+7. ~~**Left mouse never reaches the game in a level**~~ — **resolved:** it arrives as `USER_INPUT` while the
+   pointer is locked. ✅ (§4)
 8. ~~**Initial camera yaw and spawn facing can't be set**~~ — **resolved in CNE 0.35.2:** `player.rootTransform.rotation` sets the facing and orbitCam opens behind it; the 180° level rotation is gone. (§9)
 9. **No lighting, and fog is welded to SimDistance** (✅). (§5)
 10. **Dead or misleading surface area** (✅/📖): `Input.boost`, `movement.chase/aggroRange/attacks`,
@@ -28,7 +54,6 @@ Written while building a third-person ghost-vacuuming game on CNE v0.34.3 from o
 
 ## Where I predict a human will get stuck
 
-- **Their first decal.** It won't show, nothing logs, and nobody would guess "backface culling".
 - **"Why doesn't my mouse look work?"** right after adding a HUD the obvious way.
 - **Positions.** Bottom-center anchoring, surface-relative entity placement, side-dependent decal axes,
   non-centered pyramids — four different coordinate conventions, none documented in one place.
@@ -63,10 +88,10 @@ Written while building a third-person ghost-vacuuming game on CNE v0.34.3 from o
 
 ## 2. Payload Authoring
 
-- **[FRICTION] No game-defined templates.** `shape: "template"` only resolves against engine-owned JSON
+- ~~**[FRICTION] No game-defined templates.**~~ Resolved: the payload takes `templates`. 📖 Was: `shape: "template"` only resolves against engine-owned JSON
   (`obstacles.json`, `enemies.json` are empty). A chair used 20 times is 20 copies of its parts or
   game-side expansion code — I wrote a `Prop()` helper. A `payload.templates` block would fix this.
-- **[FRICTION] Pyramids (and planes/tori) aren't centered**, but the bottom-center lift and the entity
+- ~~**[FRICTION] Pyramids (and planes/tori) aren't centered**~~ Resolved for pyramids. ✅ Was: the bottom-center lift and the entity
   anchor math assume they are: a pyramid at `y=0` floats half its height, a pyramid hat anchored
   `bottom` on a head floats above it. I swapped to cones and hand-offset the rest. ✅
 - **[FRICTION] No supported non-colliding decor.** `collisionShape: "none"` passes validation but
@@ -82,15 +107,18 @@ Written while building a third-person ghost-vacuuming game on CNE v0.34.3 from o
 - **[PAPERCUT] Placement `rootTransform`/`movement` replace the blueprint's wholesale** (omitted
   rotation/scale reset; omitting `physics` re-enables collision). 📖
 - **[PAPERCUT] `world.textureScale` is pixels-per-CNU for noise bakes.** At the testGame value (2) a
-  16 m wall bakes to ~32 px and every noise surface is a blur; ~12 looks right. ✅
+  16 m wall bakes to ~32 px and every noise surface is a blur; ~12 looks right. ✅ It sets sharpness only:
+  pattern size comes from `speckSize` (a noise speck is 2 × `speckSize` CNU) and `density`. ✅
 
 ## 3. Player Character
 
-- **[FRICTION] Custom player models exist but are hidden.** `level.player.modelParts` replaces the model
+- ~~**[FRICTION] Custom player models exist but are hidden.**~~ Resolved: a game defines its own character in
+  `templates.playerCharacters`. ✅ Was: `level.player.modelParts` replaces the model
   (worked great ✅), but appears in no doc or example. `player.character` must still name an engine
   preset because that's where physics flags and collider live; tuning goes through an undocumented
   `metaOverrides` bag (with a `jumpHeight` that must be `{ value }`, 📖).
-- **[FRICTION] `Input.boost` is a dead flag** — on the public Input object, bound to Shift in testGame,
+- **[FRICTION] `Input.boost` was a dead flag.** It and `GetState().boost` are gone in v0.36, and nothing replaced
+  them, so sprinting writes the character's `maxSpeed` directly. ✅ Was: on the public Input object, bound to Shift in testGame,
   read by nothing. The working path is writing internal `GetState().boost`, which I use for sprint
   and the vacuum slowdown. ✅
 - **[FRICTION] Input magnitude is ignored** (`forward: 0.5` = full speed), so slowdowns can't be
@@ -108,7 +136,7 @@ Written while building a third-person ghost-vacuuming game on CNE v0.34.3 from o
 - **[FRICTION] `Player.Input` only has `forward`, `right`, `jump`, `boost`.** Every game verb (vacuum,
   interact, attack) is wired by hand from raw events. ✅
 - **[FRICTION] Even WASD is the game's job** — every game repeats testGame's keydown/keyup mapper. ✅
-- **[FRICTION] Left mouse never reaches the game in a level.** The camera consumes `pointerdown` and
+- ~~**[FRICTION] Left mouse never reaches the game in a level.**~~ Resolved while the pointer is locked. ✅ Was: The camera consumes `pointerdown` and
   doesn't forward it as `USER_INPUT`, so "hold click to fire" needs native `window` listeners. ✅
 - **[PAPERCUT] With `Debug.All` on (the default), `R` is silently eaten** as debug respawn. 📖
 
@@ -130,7 +158,7 @@ Written while building a third-person ghost-vacuuming game on CNE v0.34.3 from o
 
 ## 6. Rendering
 
-- **[BLOCKER — engine bug] Decals on any flat host face are invisible by default.** Every shape/image
+- ~~**[BLOCKER — engine bug] Decals on any flat host face are invisible by default.**~~ Resolved. ✅ Was: Every shape/image
   decal on a cube (terrain, obstacle, entity or player part) is culled: the flat decal quad is wound
   opposite to its host face and `Performance.BackfaceCulling` defaults to `true`. ✅ Repro: four cubes
   with a circle decal on the camera-facing side → nothing; `BackfaceCulling = false` → all four appear,
@@ -200,7 +228,7 @@ Written while building a third-person ghost-vacuuming game on CNE v0.34.3 from o
 
 ## 9. Camera
 
-- **[FRICTION] No camera-direction API.** Aim-where-you-look needs camera forward; the only route is
+- ~~**[FRICTION] No camera-direction API.**~~ Resolved: `ENGINE.Level.Camera.GetDirection()`. ✅ Was: Aim-where-you-look needs camera forward; the only route is
   `GetActiveLevel().cameraConfig.state.forward`. ✅
 - ~~**[FRICTION] Initial camera yaw and spawn facing can't be set.**~~ Resolved in CNE 0.35.2: the player
   payload takes `rootTransform` (+ optional `spawnSurfaceId`), its rotation sets the spawn facing, and

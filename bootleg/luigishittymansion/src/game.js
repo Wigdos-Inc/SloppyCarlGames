@@ -14,7 +14,7 @@ const INVULN_SECONDS = 1.6;
 const VACUUM = { range: 7.5, trashRange: 5.5, halfAngle: (30 * Math.PI) / 180, reachY: 2.8 };
 const MANSION = { x: [0.9, 43.1], z: [0.9, 31.1] };
 const HOVER = 0.45;
-const DEG = Math.PI / 180;
+const SPEED = { walk: 5.5, sprint: 8.5, vacuum: 3 };
 
 let run = null;
 let starting = false;
@@ -49,7 +49,6 @@ function applyMovementInput() {
 	const input = ENGINE.Level.Player.Input;
 	input.forward = (keys.has("KeyW") ? 1 : 0) - (keys.has("KeyS") ? 1 : 0);
 	input.right = (keys.has("KeyD") ? 1 : 0) - (keys.has("KeyA") ? 1 : 0);
-	input.jump = keys.has("Space");
 }
 
 function resetInput() {
@@ -61,33 +60,25 @@ function resetInput() {
 	input.jump = false;
 }
 
-export function HandleGameInput(detail) {
-	if (!run || run.over) return;
-	if (detail.type === "keydown") keys.add(detail.code);
-	else if (detail.type === "keyup") keys.delete(detail.code);
+export function HandleGameInput({ type, code, button }) {
+	if (!run || run.over || paused) return;
+	if (type === "pointerdown" && button === 0) mouseVacuum = true;
+	else if (type === "pointerup" && button === 0) mouseVacuum = false;
+	else if (type === "keydown" && !keys.has(code)) keys.add(code);
+	else if (type === "keyup") keys.delete(code);
 	else return;
+	// Setting jump counts as a press, so only the Space key may touch it.
+	if (code === "Space") ENGINE.Level.Player.Input.jump = type === "keydown";
 	applyMovementInput();
 }
 
-// The camera swallows pointerdown in level mode, so the vacuum trigger listens on window directly.
-window.addEventListener("pointerdown", (event) => { if (event.button === 0 && run && !paused) mouseVacuum = true; });
-window.addEventListener("pointerup", (event) => { if (event.button === 0) mouseVacuum = false; });
+// The engine's pause keys would resume the level and close the victory or game-over screen.
+window.addEventListener("keydown", (event) => {
+	if (run?.over && (event.code === "KeyP" || event.code === "Escape")) event.stopImmediatePropagation();
+}, true);
 window.addEventListener("blur", () => { if (run) resetInput(); });
 
 const vacuumHeld = () => mouseVacuum || keys.has("KeyJ") || keys.has("KeyK") || keys.has("KeyE");
-
-/* === SCENE MEMBERSHIP (pooled entities) === */
-
-function hide(entity) {
-	const entities = W.Scene().entities;
-	const index = entities.indexOf(entity);
-	if (index >= 0) entities.splice(index, 1);
-}
-
-function show(entity) {
-	const entities = W.Scene().entities;
-	if (!entities.includes(entity)) entities.push(entity);
-}
 
 /* === RUN SETUP === */
 
@@ -95,7 +86,7 @@ function createRun() {
 	const player = W.Player();
 	const ghosts = GHOSTS.map((def) => {
 		const entity = W.FindEntity(def.id);
-		hide(entity);
+		W.Hide(entity);
 		const cfg = GHOST_SPECIES[def.species];
 		return {
 			def, cfg, entity,
@@ -123,11 +114,9 @@ function createRun() {
 export async function StartChapter() {
 	if (starting) return;
 	starting = true;
-	ENGINE.UI.ClearUI("engine-ui-root");
+	ENGINE.UI.Clear("engine-ui-root");
 	Menus.ClearOverlay();
 	ApplySettings(LoadSettings());
-	// Engine bug: flat decal quads are wound into their host, so culling discards every cube decal.
-	ENGINE.Config.Performance.BackfaceCulling = false;
 	await PreloadAudio();
 	resetInput();
 	paused = false;
@@ -135,7 +124,7 @@ export async function StartChapter() {
 	await Hud.ShowHud(MAX_HEALTH, "Chapter 1 - Clean the Mess.");
 	const optional = async (path) => (await AssetExists(path)) ? AssetUrl(path) : null;
 	const images = { moon: await optional("images/moon_window.jpeg"), crack: await optional("images/wall_crack.png"), portrait: await optional("images/portrait.png") };
-	const scene = await ENGINE.Level.CreateLevel(BuildLevelPayload(images), { renderOptions: { rootId: "engine-level-root" } });
+	const scene = await ENGINE.Level.Build(BuildLevelPayload(images), { renderOptions: { rootId: "engine-level-root" } });
 	starting = false;
 	if (!scene) {
 		ENGINE.Log("GAME", "chapter 1 payload rejected; see validation channel", "error", "Level");
@@ -169,8 +158,8 @@ function endRun() {
 	run = null;
 	StopHum();
 	resetInput();
-	ENGINE.Level.ClearLevel();
-	ENGINE.Input.ReleasePointerLock();
+	ENGINE.Level.Clear();
+	ENGINE.Input.Pointer.ReleaseLock();
 	Hud.HideHud();
 	Menus.ClearOverlay();
 }
@@ -189,26 +178,26 @@ export function HandlePause() {
 	paused = true;
 	resetInput();
 	StopHum();
-	ENGINE.Audio.PauseMusic();
+	ENGINE.Audio.Music.Pause();
 	if (run && !run.over && !pausedBySelf) Menus.ShowPause();
 }
 
 export function HandleResume() {
 	paused = false;
 	Menus.ClearOverlay();
-	ENGINE.Audio.ResumeMusic();
+	ENGINE.Audio.Music.Resume();
 }
 
 function freezeFor(screen) {
 	pausedBySelf = true;
-	ENGINE.Level.PauseLevel();
+	ENGINE.Level.Pause();
 	screen();
 }
 
 /* === HEALTH === */
 
 function playerCenter(player) {
-	const box = player.collision.aabb;
+	const box = player.physics.collision.aabb;
 	return { x: (box.min.x + box.max.x) / 2, y: (box.min.y + box.max.y) / 2, z: (box.min.z + box.max.z) / 2 };
 }
 
@@ -221,16 +210,15 @@ function hurtPlayer(ghost, player) {
 	setTimeout(() => PlaySfx("ghost_laugh"), 180);
 	Hud.Toast(TAUNTS[Math.floor(Math.random() * TAUNTS.length)], 1300);
 	const away = norm2(player.transform.position.x - ghost.pos.x, player.transform.position.z - ghost.pos.z);
-	player.velocity.set({ x: away.x * 7, y: 4.5, z: away.z * 7 });
-	player.launched = true;
+	W.LaunchPlayer({ x: away.x * 7, y: 4.5, z: away.z * 7 });
 	ghost.state = "recover";
 	ghost.t = 0;
 	ghost.calm = rand(3, 5);
 	if (run.health <= 0) loseChapter();
 }
 
-window.addEventListener("COLLECTIBLE_PICKED_UP", (event) => {
-	if (!run || !event.detail.id.startsWith("heart")) return;
+window.addEventListener("ENTITY_LIFETIME", (event) => {
+	if (!run || event.detail.label !== "collect") return;
 	run.health = Math.min(run.maxHealth, run.health + 1);
 	PlaySfx("heart");
 	Hud.Toast("+1 HEALTH");
@@ -264,10 +252,9 @@ function summonBoss() {
 
 /* === VACUUM === */
 
-function aimDirection(player) {
-	const forward = W.CameraForward();
-	if (forward && Math.hypot(forward.x, forward.z) > 0.05) return norm2(forward.x, forward.z);
-	return norm2(player.facing.x, player.facing.z);
+function aimDirection() {
+	const forward = ENGINE.Level.Camera.GetDirection();
+	return norm2(forward.x, forward.z);
 }
 
 // 0 outside the cone, else 1 at the nozzle falling to ~0 at max range.
@@ -282,23 +269,18 @@ function coneStrength(nozzle, aim, point, range) {
 	return Math.max(0.05, 1 - d / range);
 }
 
-function updateVacuum(dt, player) {
+function updateVacuum(dt) {
 	const on = vacuumHeld() && !run.over;
 	if (on !== run.vacuumOn) {
 		run.vacuumOn = on;
 		if (on) { PlaySfx("vacuum_start"); StartHum(); } else StopHum();
 	}
-	// Vacuuming slows you, Shift sprints (boost is internal player state; there is no speed API).
-	const sprint = !on && (keys.has("ShiftLeft") || keys.has("ShiftRight"));
-	Object.assign(player.boost, on
-		? { active: true, timer: 1, maxSpeedMultiplier: 0.55, accelMultiplier: 1 }
-		: sprint
-			? { active: true, timer: 1, maxSpeedMultiplier: 1.55, accelMultiplier: 1.3 }
-			: { active: false, timer: 0, maxSpeedMultiplier: 1, accelMultiplier: 1 });
+	const sprint = keys.has("ShiftLeft") || keys.has("ShiftRight");
+	W.SetPlayerSpeed(on ? SPEED.vacuum : sprint ? SPEED.sprint : SPEED.walk);
 	if (!on) return null;
 
-	const aim = aimDirection(player);
-	Object.assign(player.facing, { x: aim.x, y: 0, z: aim.z });
+	const aim = aimDirection();
+	W.FacePlayer(aim);
 	const nozzle = run.nozzle.transform.position;
 
 	run.fxTimer -= dt;
@@ -325,6 +307,10 @@ function updateVacuum(dt, player) {
 
 /* === GHOSTS === */
 
+// Part tints multiply the authored color, so reaching a target color means dividing by the body's.
+const bodyTint = (cfg, r, g, b) => ({ r: r / cfg.body.r, g: g / cfg.body.g, b: b / cfg.body.b, a: 1 });
+const CAPTURE_TINT = { r: 2.5, g: 2.5, b: 2.5, a: 0.85 };
+
 const ghostCenter = (g) => ({ x: g.pos.x, y: g.pos.y + 0.55 * g.cfg.size, z: g.pos.z });
 
 function roamTarget(ghost) {
@@ -347,12 +333,12 @@ function captureGhost(ghost) {
 	ghost.state = "captured";
 	ghost.t = 0;
 	ghost.from = { ...ghost.pos };
-	W.Tint(ghost.entity, { r: 1, g: 1, b: 1, a: 0.85 });
+	W.Tint(ghost.entity, CAPTURE_TINT);
 }
 
 function finishCapture(ghost) {
 	ghost.state = "gone";
-	hide(ghost.entity);
+	W.Hide(ghost.entity);
 	run.ghostsCaught += 1;
 	run.score += ghost.cfg.score;
 	PlaySfx("capture");
@@ -389,7 +375,7 @@ function updateGhost(ghost, dt, player, vac) {
 
 	if (ghost.state === "waiting") {
 		if (ghost.t < 0) return;
-		show(ghost.entity);
+		W.Show(ghost.entity);
 		ghost.state = "appear";
 		ghost.t = 0;
 		const c = ghostCenter(ghost);
@@ -440,7 +426,7 @@ function updateGhost(ghost, dt, player, vac) {
 			break;
 		}
 		case "windup": {
-			tint = Math.floor(ghost.t * 14) % 2 ? { r: 1, g: 0.35, b: 0.35, a: 1 } : null;
+			tint = Math.floor(ghost.t * 14) % 2 ? bodyTint(cfg, 1, 0.2, 0.2) : null;
 			ghost.pos.x += rand(-1, 1) * 0.04;
 			ghost.pos.z += rand(-1, 1) * 0.04;
 			squash = 0.12 * Math.sin(ghost.t * 40);
@@ -483,7 +469,7 @@ function updateGhost(ghost, dt, player, vac) {
 			ghost.pos.z += (toward.z * (pull - resist) + side.z * wiggle) * dt;
 			ghost.stamina -= dt * (0.8 + 1.2 * strength);
 			squash = 0.18 * Math.sin(ghost.t * 26);
-			tint = Math.floor(ghost.t * 10) % 2 ? { r: 1, g: 1, b: 1, a: 1 } : null;
+			tint = Math.floor(ghost.t * 10) % 2 ? bodyTint(cfg, 1, 1, 1) : null;
 			ghost.fx -= dt;
 			if (ghost.fx <= 0) {
 				ghost.fx = 0.18;
@@ -522,7 +508,7 @@ function updateGhost(ghost, dt, player, vac) {
 	turn = Math.atan2(Math.sin(turn), Math.cos(turn));
 	ghost.yaw += turn * Math.min(1, dt * 6);
 	W.SetYaw(ghost.entity, ghost.yaw);
-	if (ghost.state !== "appear") Object.assign(ghost.entity.transform.scale, { x: 1 + squash, y: 1 - squash, z: 1 + squash });
+	if (ghost.state !== "appear") W.SetScale(ghost.entity, 1 + squash, 1 - squash);
 	W.TintPart(ghost.entity, "body", tint);
 
 	// Only a telegraphed dash hurts, so every hit is dodgeable.
@@ -545,7 +531,7 @@ function updateTrash(item, dt, vac) {
 		W.SetScale(item.entity, Math.max(0.02, 1 - k));
 		if (k >= 1) {
 			item.state = "gone";
-			hide(item.entity);
+			W.Hide(item.entity);
 			run.trashCleaned += 1;
 			run.score += 50;
 			PlaySfx("trash");
@@ -598,12 +584,13 @@ function stats() {
 
 function winChapter() {
 	run.over = true;
+	resetInput();
 	StopHum();
 	Hud.UpdateBoss(null);
 	// Par is 7 minutes; trash matters more than speed for the top ranks.
 	run.score += Math.max(0, Math.round(420 - run.time)) + run.health * 100;
 	Hud.Toast("CHAPTER CLEAR!", 3000);
-	ENGINE.Audio.StopMusic();
+	ENGINE.Audio.Music.Stop();
 	PlaySfx("victory");
 	const current = run;
 	setTimeout(() => run === current && freezeFor(() => Menus.ShowVictory(stats())), 2200);
@@ -611,8 +598,9 @@ function winChapter() {
 
 function loseChapter() {
 	run.over = true;
+	resetInput();
 	StopHum();
-	ENGINE.Audio.StopMusic();
+	ENGINE.Audio.Music.Stop();
 	PlaySfx("game_over");
 	Hud.Toast("YOU GOT SPOOKED", 2500);
 	const current = run;
@@ -630,7 +618,7 @@ function update(dt) {
 	const room = RoomAt(p.x, p.z);
 	if (room && room !== run.room) enterRoom(room);
 
-	const vac = updateVacuum(dt, player);
+	const vac = updateVacuum(dt);
 	let load = 0;
 	run.ghosts.forEach((ghost) => {
 		updateGhost(ghost, dt, player, vac);
