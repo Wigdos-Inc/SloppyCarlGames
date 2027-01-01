@@ -10,19 +10,20 @@ const QUALITY_PRESETS = {
 };
 
 export const settings = LoadSettings();
-let baseSensitivity = null;
+
+// Mouse sensitivity at 1x
+const BASE_SENSITIVITY = 40;
 
 export function ApplySettings() {
 	const config = ENGINE.Config;
-	baseSensitivity ??= config.Camera.Sensitivity.Mouse;
 	Object.assign(config.Volume, settings.volume);
 	ENGINE.Audio.ApplyVolume();
 	const preset = QUALITY_PRESETS[settings.quality];
-	config.Performance.SimDistance = preset.simDistance;
+	config.Performance.SimDistance     = preset.simDistance;
 	config.Performance.Scatter.Density = preset.scatter;
-	config.Performance.Resolution = preset.resolution;
-	config.Performance.FrameCounter = settings.fps;
-	config.Camera.Sensitivity.Mouse = baseSensitivity * settings.sensitivity;
+	config.Performance.Resolution      = preset.resolution;
+	config.Performance.FrameCounter    = settings.fps;
+	config.Camera.Sensitivity.Mouse    = BASE_SENSITIVITY * settings.sensitivity;
 	config.Rendering.Filters.ToonLines = settings.outlines;
 	SaveSettings(settings);
 }

@@ -14,7 +14,7 @@ ENGINE.Config.Debug.Skip.Intro = true;
 ENGINE.Config.CustomEvents.Entities.Lifetime = true;
 ENGINE.Meta.Logging.AddChannel("Game");
 
-ENGINE.Startup.ProvideSplashScreenPayload({
+ENGINE.Startup.SubmitSplashScreens({
 	outputType: "custom",
 	sequence: [
 		{
